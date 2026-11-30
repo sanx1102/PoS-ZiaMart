@@ -1,6 +1,6 @@
 # 🛒 PoS Zia Mart - Point of Sales Kedai Zia Mart
 
-Sistem Kasir dan Manajemen Persediaan Toko Fisik berbasis Web Full-stack untuk **Kedai Zia Mart**. Didesain dengan prinsip *offline-first* dan antarmuka responsif ramah kasir.
+Sistem Kasir dan Manajemen Persediaan Toko Fisik berbasis Web Full-stack untuk **Kedai Zia Mart**. Didesain dengan prinsip _offline-first_ dan antarmuka responsif ramah kasir.
 
 Proyek Tugas Akhir / Proyek Semester 5 - D4 Teknologi Rekayasa Perangkat Lunak, Jurusan Teknologi Informasi, Politeknik Negeri Padang.
 
@@ -69,22 +69,27 @@ Sesuai dokumen SRS dan rancangan ERD, basis data terdiri atas 7 tabel yang salin
 ## 🚀 Panduan Memulai (Quickstart)
 
 ### 1. Prasyarat Sistem
+
 - **Node.js**: v18.x atau lebih baru (Disarankan LTS)
 - **MySQL / MariaDB**: Melalui XAMPP, Laragon, atau MySQL Server mandiri
 
 ### 2. Konfigurasi Basis Data
+
 Nyalakan Apache & MySQL pada kontrol panel XAMPP / Laragon.
-Buat database baru bernama `pos_ziamart`:
+Buat database baru bernama `db_pos_ziamart`:
+
 ```sql
-CREATE DATABASE pos_ziamart;
+CREATE DATABASE db_pos_ziamart;
 ```
 
 Pastikan variabel `DATABASE_URL` pada file `.env` sudah mengarah ke database Anda:
+
 ```env
 DATABASE_URL="mysql://root:@localhost:3306/pos_ziamart"
 ```
 
 ### 3. Migrasi & Seeding Data
+
 Jalankan perintah berikut untuk membuat seluruh tabel secara otomatis dan mengisi data awal:
 
 ```bash
@@ -99,6 +104,7 @@ npm run db:seed
 ```
 
 ### 4. Menjalankan Server Pengembangan
+
 ```bash
 npm run dev
 ```
@@ -109,9 +115,9 @@ Buka peramban di [http://localhost:3000](http://localhost:3000).
 
 ## 🔑 Kredensial Default (Hasil Seeding)
 
-| Role | Username | Password |
-|---|---|---|
-| **Owner** | `owner` | `password123` |
+| Role      | Username | Password      |
+| --------- | -------- | ------------- |
+| **Owner** | `owner`  | `password123` |
 | **Kasir** | `kasir1` | `password123` |
 
 ---

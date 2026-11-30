@@ -12,14 +12,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "PoS Zia Mart - Point of Sales Kedai Zia Mart",
-  description: "Sistem Kasir dan Manajemen Persediaan Toko Kedai Zia Mart",
+  title: "PoS Zia Mart | Sistem Kasir & Manajemen Toko",
+  description: "Sistem Informasi Manajemen Toko dan Kasir (Point of Sale) Kedai Zia Mart",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="id" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full bg-slate-50 text-slate-900 flex flex-col font-sans">
+      <body className="min-h-full bg-[#F5F6FA] text-[#131523] flex flex-col font-sans">
         {children}
       </body>
     </html>

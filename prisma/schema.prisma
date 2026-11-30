@@ -24,6 +24,7 @@ model User {
   username     String      @unique @db.VarChar(50)
   password     String      @db.VarChar(255)
   role         Role        @default(KASIR)
+  is_active    Boolean     @default(true)
   created_at   DateTime    @default(now())
   updated_at   DateTime    @updatedAt
 
@@ -43,6 +44,7 @@ model Shift {
   saldo_fisik          Decimal?    @db.Decimal(12, 2)
   selisih              Decimal?    @db.Decimal(12, 2)
   status               ShiftStatus @default(AKTIF)
+  catatan              String?     @db.Text
 
   user                 User        @relation(fields: [id_user], references: [id_user])
   transaksis           Transaksi[]
@@ -81,6 +83,7 @@ model Barang {
   stok               Int               @default(0)
   stok_minimum       Int               @default(5)
   tanggal_kadaluarsa DateTime?
+  is_active          Boolean           @default(true)
   created_at         DateTime          @default(now())
   updated_at         DateTime          @updatedAt
 

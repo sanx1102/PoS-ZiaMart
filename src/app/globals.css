@@ -57,24 +57,6 @@
   }
 }
 
-.skip-link {
-  position: absolute;
-  top: -48px;
-  left: 16px;
-  background: #131523;
-  color: #ffffff;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 14px;
-  z-index: 100;
-  transition: top 0.15s ease;
-}
-
-.skip-link:focus {
-  top: 12px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

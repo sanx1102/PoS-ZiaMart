@@ -71,9 +71,9 @@ export default function Modal({ isOpen, onClose, title, children, footer, maxWid
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`w-full ${maxWidth} bg-white rounded-xl border border-[#E5E7EB] shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden`}
+        className={`w-full ${maxWidth} bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden`}
       >
-        <div className="flex items-center justify-between px-5 py-4 bg-[#FAFAFD] border-b border-[#EAEAEA]">
+        <div className="flex items-center justify-between px-6 py-4 bg-[#FAFAFD] border-b border-[#EAEAEA]">
           <h2 id={titleId} className="text-base font-bold text-[#131523]">
             {title}
           </h2>
@@ -87,10 +87,10 @@ export default function Modal({ isOpen, onClose, title, children, footer, maxWid
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto flex-1">{children}</div>
+        <div className="p-6 overflow-y-auto flex-1">{children}</div>
 
         {footer ? (
-          <div className="px-5 py-4 bg-[#FAFAFD] border-t border-[#EAEAEA] flex flex-wrap items-center justify-end gap-3">
+          <div className="px-6 py-4 bg-[#FAFAFD] border-t border-[#EAEAEA] flex flex-wrap items-center justify-end gap-3">
             {footer}
           </div>
         ) : null}

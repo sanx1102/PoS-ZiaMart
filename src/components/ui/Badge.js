@@ -8,11 +8,12 @@ const TONES = {
   neutral: "bg-[#F3F4F6] text-[#374151] border-[#D1D5DB]",
 };
 
-export default function Badge({ children, tone = "neutral", className = "" }) {
+export default function Badge({ children, tone = "neutral", pill = false, className = "" }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border whitespace-nowrap",
+        "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border whitespace-nowrap",
+        pill ? "rounded-full" : "rounded-md",
         TONES[tone] || TONES.neutral,
         className
       )}

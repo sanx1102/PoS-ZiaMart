@@ -139,20 +139,20 @@ export default function KasirManagementClient() {
         return;
       }
       if (pass.length < 6) {
-        setFormError("Kata sandi kasir minimal 6 karakter.");
+        setFormError("Password kasir minimal 6 karakter.");
         return;
       }
       if (pass !== confirm) {
-        setFormError("Konfirmasi kata sandi tidak cocok.");
+        setFormError("Konfirmasi password tidak cocok.");
         return;
       }
     } else if (pass.length > 0) {
       if (pass.length < 6) {
-        setFormError("Kata sandi baru minimal 6 karakter.");
+        setFormError("Password baru minimal 6 karakter.");
         return;
       }
       if (pass !== confirm) {
-        setFormError("Konfirmasi kata sandi baru tidak cocok.");
+        setFormError("Konfirmasi password baru tidak cocok.");
         return;
       }
     }
@@ -234,7 +234,7 @@ export default function KasirManagementClient() {
   }
 
   return (
-    <div className="space-y-5 max-w-[1200px]">
+    <div className="w-full space-y-5">
       {feedback ? (
         <div
           role="status"
@@ -249,48 +249,54 @@ export default function KasirManagementClient() {
             type="button"
             onClick={() => setFeedback("")}
             aria-label="Tutup pemberitahuan"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-md hover:bg-[#DCFCE7]"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-md hover:bg-[#DCFCE7]"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       ) : null}
 
-      {/* Stat Cards (data real dari DB) */}
-      <section aria-label="Ringkasan Akun Pengguna" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between">
+      {/* 3 Stat Cards (Data Real DB) */}
+      <section aria-label="Ringkasan Akun Pengguna" className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#5F637A]">Kasir Aktif</p>
-            <p className="text-2xl font-extrabold text-[#131523] mt-1 tabular-nums">
+            <p className="text-xs font-medium text-[#5F637A]">Kasir Aktif</p>
+            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
               {stats.kasirAktif} Kasir
             </p>
           </div>
-          <Badge tone="green">AKTIF</Badge>
+          <Badge tone="green" className="px-3 py-1.5 text-[11px] font-bold">
+            AKTIF
+          </Badge>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between">
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#5F637A]">Total Akun Terdaftar</p>
-            <p className="text-2xl font-extrabold text-[#131523] mt-1 tabular-nums">
+            <p className="text-xs font-medium text-[#5F637A]">Total Akun Terdaftar</p>
+            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
               {stats.totalAkun} Akun
             </p>
           </div>
-          <Badge tone="indigo">TOTAL</Badge>
+          <Badge tone="indigo" className="px-3 py-1.5 text-[11px] font-bold">
+            TOTAL
+          </Badge>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between">
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#5F637A]">Shift Berjalan</p>
-            <p className="text-2xl font-extrabold text-[#131523] mt-1 tabular-nums">
+            <p className="text-xs font-medium text-[#5F637A]">Shift Berjalan</p>
+            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
               {stats.shiftBerjalan} Shift
             </p>
           </div>
-          <Badge tone="amber">SHIFT</Badge>
+          <Badge tone="amber" className="px-3 py-1.5 text-[11px] font-bold">
+            SHIFT
+          </Badge>
         </div>
       </section>
 
       {/* Toolbar Pencarian & Tambah Kasir */}
-      <section className="bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="bg-white rounded-[10px] border border-[#E5E7EB] p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <label htmlFor="search-kasir" className="sr-only">
             Cari nama kasir atau username
@@ -308,17 +314,17 @@ export default function KasirManagementClient() {
               setSearch(e.target.value);
             }}
             placeholder="Cari nama kasir atau username..."
-            className="w-full min-h-[44px] pl-10 pr-3.5 rounded-lg bg-[#F8F9FC] border border-[#D1D5DB] text-sm text-[#131523] placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
+            className="w-full min-h-[44px] pl-10 pr-3.5 rounded-lg bg-[#F8F9FC] border border-[#E2E6F0] text-sm text-[#131523] placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
           />
         </div>
 
-        <Button onClick={openCreateModal} className="w-full sm:w-auto">
+        <Button onClick={openCreateModal} className="w-full sm:w-auto px-5">
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>Tambah Kasir</span>
         </Button>
       </section>
 
-      {/* Kontainer Daftar Akun dengan 3 State Wajib (Loading, Error, Empty) */}
+      {/* Tabel Daftar Akun */}
       <section
         aria-label="Daftar Akun Kasir dan Owner"
         className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden"
@@ -346,7 +352,7 @@ export default function KasirManagementClient() {
             <p className="text-xs text-[#5F637A]">
               {debouncedSearch
                 ? "Ubah kata kunci pencarian atau reset filter untuk melihat semua akun."
-                : "Daftarkan akun kasir baru agar petugas dapat login ke meja kasir."}
+                : "Daftarkan akun kasir baru agar petugas dapat masuk ke meja kasir."}
             </p>
             {debouncedSearch ? (
               <Button
@@ -368,53 +374,53 @@ export default function KasirManagementClient() {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E5E7EB] bg-[#FAFAFD] text-xs font-bold text-[#5F637A]">
-                    <th className="py-3.5 px-4 w-14">No</th>
-                    <th className="py-3.5 px-4">Nama Lengkap</th>
-                    <th className="py-3.5 px-4">Username</th>
-                    <th className="py-3.5 px-4">No. Telepon / WA</th>
-                    <th className="py-3.5 px-4">Role Sistem</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4 text-right">Aksi</th>
+                  <tr className="border-b border-[#EEEEEE] bg-[#FAFAFD] text-xs font-bold text-[#5F637A]">
+                    <th className="py-3.5 px-5 w-14">No</th>
+                    <th className="py-3.5 px-5">Nama Lengkap</th>
+                    <th className="py-3.5 px-5">Username</th>
+                    <th className="py-3.5 px-5">No. Telepon / WA</th>
+                    <th className="py-3.5 px-5">Role Sistem</th>
+                    <th className="py-3.5 px-5">Status</th>
+                    <th className="py-3.5 px-5 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F0F1F7] text-sm">
+                <tbody className="divide-y divide-[#F3F4F8] text-sm">
                   {users.map((item, idx) => (
                     <tr key={item.id_user} className="hover:bg-[#FAFAFD]">
-                      <td className="py-3.5 px-4 text-[#5F637A] tabular-nums">{idx + 1}</td>
-                      <td className="py-3.5 px-4 font-semibold text-[#131523]">
+                      <td className="py-4 px-5 text-[#5F637A] tabular-nums">{idx + 1}</td>
+                      <td className="py-4 px-5 font-bold text-[#131523]">
                         {item.nama_lengkap}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-[#4353C9] font-semibold">
+                      <td className="py-4 px-5 font-mono text-xs text-[#4353C9] font-semibold">
                         @{item.username}
                       </td>
-                      <td className="py-3.5 px-4 text-[#374151] tabular-nums">
+                      <td className="py-4 px-5 text-[#374151] tabular-nums">
                         {item.no_telp || "-"}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-4 px-5">
                         <Badge tone={item.role === "OWNER" ? "amber" : "indigo"}>
                           {item.role}
                         </Badge>
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-4 px-5">
                         {!item.is_active ? (
-                          <Badge tone="red">
+                          <Badge pill tone="red">
                             <UserX className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Nonaktif</span>
                           </Badge>
                         ) : item.sedang_shift ? (
-                          <Badge tone="green">
+                          <Badge pill tone="green">
                             <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Aktif Bertugas</span>
                           </Badge>
                         ) : (
-                          <Badge tone="green">
+                          <Badge pill tone="green">
                             <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Aktif</span>
                           </Badge>
                         )}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-4 px-5">
                         <div className="flex items-center justify-end gap-2">
                           {item.role === "OWNER" ? (
                             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5F637A] px-2.5 py-2">
@@ -426,7 +432,7 @@ export default function KasirManagementClient() {
                               <Button
                                 variant="subtle"
                                 onClick={() => openEditModal(item)}
-                                className="px-3 text-xs"
+                                className="px-3.5 text-xs"
                               >
                                 Edit
                               </Button>
@@ -436,7 +442,7 @@ export default function KasirManagementClient() {
                                   setStatusError("");
                                   setStatusTarget(item);
                                 }}
-                                className="px-3 text-xs"
+                                className="px-3.5 text-xs"
                               >
                                 {item.is_active ? "Nonaktifkan" : "Aktifkan"}
                               </Button>
@@ -466,11 +472,11 @@ export default function KasirManagementClient() {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5F637A]">
                     <span>Telp: {item.no_telp || "-"}</span>
                     {!item.is_active ? (
-                      <Badge tone="red">Nonaktif</Badge>
+                      <Badge pill tone="red">Nonaktif</Badge>
                     ) : item.sedang_shift ? (
-                      <Badge tone="green">Aktif Bertugas</Badge>
+                      <Badge pill tone="green">Aktif Bertugas</Badge>
                     ) : (
-                      <Badge tone="green">Aktif</Badge>
+                      <Badge pill tone="green">Aktif</Badge>
                     )}
                   </div>
                   {item.role !== "OWNER" ? (
@@ -538,7 +544,7 @@ export default function KasirManagementClient() {
           ) : null}
 
           <div>
-            <label htmlFor="kasir-nama" className="block text-xs font-bold text-[#374151] mb-1">
+            <label htmlFor="kasir-nama" className="block text-xs font-bold text-[#374151] mb-1.5">
               Nama Lengkap Kasir *
             </label>
             <input
@@ -550,12 +556,12 @@ export default function KasirManagementClient() {
                 setFormValues((prev) => ({ ...prev, nama_lengkap: e.target.value }))
               }
               placeholder="Contoh: Siti Rahmawati"
-              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#D1D5DB] text-sm text-[#131523] focus:bg-white focus:border-[#4353C9]"
+              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#E2E6F0] text-sm text-[#131523] placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
             />
           </div>
 
           <div>
-            <label htmlFor="kasir-telp" className="block text-xs font-bold text-[#374151] mb-1">
+            <label htmlFor="kasir-telp" className="block text-xs font-bold text-[#374151] mb-1.5">
               No. Telepon / WhatsApp
             </label>
             <input
@@ -564,12 +570,12 @@ export default function KasirManagementClient() {
               value={formValues.no_telp}
               onChange={(e) => setFormValues((prev) => ({ ...prev, no_telp: e.target.value }))}
               placeholder="Contoh: 081234567890"
-              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#D1D5DB] text-sm text-[#131523] focus:bg-white focus:border-[#4353C9]"
+              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#E2E6F0] text-sm text-[#131523] placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
             />
           </div>
 
           <div>
-            <label htmlFor="kasir-username" className="block text-xs font-bold text-[#374151] mb-1">
+            <label htmlFor="kasir-username" className="block text-xs font-bold text-[#374151] mb-1.5">
               Username Login *
             </label>
             <input
@@ -580,13 +586,13 @@ export default function KasirManagementClient() {
               value={formValues.username}
               onChange={(e) => setFormValues((prev) => ({ ...prev, username: e.target.value }))}
               placeholder="Contoh: kasir_siti"
-              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#D1D5DB] text-sm font-mono text-[#131523] disabled:bg-[#F3F4F6] disabled:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
+              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#E2E6F0] text-sm font-mono text-[#131523] placeholder:text-[#5F637A] disabled:bg-[#F3F4F6] disabled:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
             />
           </div>
 
           <div>
-            <label htmlFor="kasir-password" className="block text-xs font-bold text-[#374151] mb-1">
-              {editingUser ? "Kata Sandi Baru (Opsional)" : "Kata Sandi Akun *"}
+            <label htmlFor="kasir-password" className="block text-xs font-bold text-[#374151] mb-1.5">
+              {editingUser ? "Password Baru (Opsional)" : "Password Akun *"}
             </label>
             <input
               id="kasir-password"
@@ -595,15 +601,15 @@ export default function KasirManagementClient() {
               value={formValues.password}
               onChange={(e) => setFormValues((prev) => ({ ...prev, password: e.target.value }))}
               placeholder={
-                editingUser ? "Kosongkan jika tidak mengubah sandi" : "Minimal 6 karakter"
+                editingUser ? "Kosongkan jika tidak mengubah password" : "Minimal 6 karakter"
               }
-              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#D1D5DB] text-sm text-[#131523] focus:bg-white focus:border-[#4353C9]"
+              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#E2E6F0] text-sm text-[#131523] placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
             />
           </div>
 
           <div>
-            <label htmlFor="kasir-confirm" className="block text-xs font-bold text-[#374151] mb-1">
-              {editingUser ? "Konfirmasi Kata Sandi Baru" : "Konfirmasi Kata Sandi *"}
+            <label htmlFor="kasir-confirm" className="block text-xs font-bold text-[#374151] mb-1.5">
+              {editingUser ? "Konfirmasi Password Baru" : "Konfirmasi Password *"}
             </label>
             <input
               id="kasir-confirm"
@@ -613,18 +619,21 @@ export default function KasirManagementClient() {
               onChange={(e) =>
                 setFormValues((prev) => ({ ...prev, confirmPassword: e.target.value }))
               }
-              placeholder="Ulangi kata sandi"
-              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#D1D5DB] text-sm text-[#131523] focus:bg-white focus:border-[#4353C9]"
+              placeholder="Ulangi password"
+              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#E2E6F0] text-sm text-[#131523] placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
             />
           </div>
 
-          <div className="rounded-lg border border-[#C7D2FE] bg-[#F0F4FF] p-3.5 text-xs text-[#1E293B] space-y-1.5">
-            <p className="font-bold text-[#4353C9]">
-              Hak Akses Peran: KASIR (Otomatis Dibatasi RBAC)
+          <div>
+            <p className="block text-xs font-bold text-[#374151] mb-1.5">
+              Role Hak Akses Sistem
             </p>
-            <p>Diizinkan: Meja Kasir PoS, Buka/Tutup Shift, dan Input Stok Masuk Harian.</p>
-            <p className="text-[#5F637A]">
-              Dilarang: Melihat harga beli modal, laporan laba kotor, dan rekap aset toko.
+            <div className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-[#F8F9FC] border border-[#E2E6F0] text-sm text-[#131523] flex items-center justify-between gap-2">
+              <span className="font-medium">KASIR (Akses Kasir POS &amp; Transaksi)</span>
+              <Badge tone="indigo">KASIR</Badge>
+            </div>
+            <p className="text-xs text-[#5F637A] mt-1.5">
+              Akun kasir dapat melayani transaksi penjualan, buka/tutup shift, dan catat stok masuk harian tanpa akses ke harga modal maupun laporan laba.
             </p>
           </div>
         </form>
@@ -674,13 +683,13 @@ export default function KasirManagementClient() {
             {statusTarget?.is_active ? (
               <>
                 Akun <strong>{statusTarget?.nama_lengkap}</strong> (@{statusTarget?.username}) akan
-                dinonaktifkan dan tidak bisa login lagi. Riwayat transaksi terdahulu tetap
+                dinonaktifkan dan tidak bisa masuk ke meja kasir. Riwayat transaksi terdahulu tetap
                 tersimpan aman.
               </>
             ) : (
               <>
                 Aktifkan kembali akun <strong>{statusTarget?.nama_lengkap}</strong> (@
-                {statusTarget?.username}) agar dapat login ke antarmuka kasir?
+                {statusTarget?.username}) agar dapat masuk ke antarmuka kasir?
               </>
             )}
           </p>

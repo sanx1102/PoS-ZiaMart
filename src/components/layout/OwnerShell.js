@@ -5,10 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
-  Boxes,
   LayoutDashboard,
   Menu,
   Package,
+  Store,
   Tags,
   Truck,
   Users,
@@ -21,8 +21,11 @@ const NAV_GROUPS = [
     label: "MENU UTAMA",
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, ready: true },
+      // TODO: Aktifkan rute Master Barang setelah halaman katalog tersedia.
       { label: "Master Barang", href: null, icon: Package, ready: false },
+      // TODO: Aktifkan rute Kategori Barang setelah modul kategori digabung.
       { label: "Kategori Barang", href: null, icon: Tags, ready: false },
+      // TODO: Aktifkan rute Laporan setelah halaman laporan tersedia.
       { label: "Laporan", href: null, icon: BarChart3, ready: false },
     ],
   },
@@ -30,6 +33,7 @@ const NAV_GROUPS = [
     label: "PENGATURAN",
     items: [
       { label: "Akun Kasir", href: "/dashboard/kasir", icon: Users, ready: true },
+      // TODO: Aktifkan rute Kelola Supplier setelah modul supplier digabung.
       { label: "Kelola Supplier", href: null, icon: Truck, ready: false },
     ],
   },
@@ -37,38 +41,41 @@ const NAV_GROUPS = [
 
 function getPageTitle(pathname) {
   if (pathname === "/dashboard/kasir") return "Kelola Data Akun Kasir & User";
-  return "Dashboard Owner";
+  return "Dashboard Overview";
 }
 
-function SidebarContent({ pathname, user, onNavigate }) {
-  const initial = (user?.nama_lengkap || "O").charAt(0).toUpperCase();
+function getProfileInitial(namaLengkap) {
+  const normalized = typeof namaLengkap === "string" ? namaLengkap.trim() : "";
+  return (normalized.charAt(0) || "O").toUpperCase();
+}
 
+function SidebarContent({ pathname, user, profileInitial, onNavigate }) {
   return (
     <div className="flex flex-col h-full bg-[#131523] text-white">
-      <div className="flex items-center gap-3 px-4 py-4 border-b border-[#23263B]">
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-[#23263B]">
         <div
-          className="w-9 h-9 rounded-lg bg-[#4353C9] text-white font-extrabold text-base flex items-center justify-center shrink-0"
+          className="w-[34px] h-[34px] rounded-lg bg-[#4353C9] text-white font-bold text-[17px] flex items-center justify-center shrink-0"
           aria-hidden="true"
         >
           Z
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-extrabold tracking-wide text-white leading-tight truncate">
+          <p className="text-base font-bold tracking-tight text-white leading-tight truncate">
             ZIA MART
           </p>
-          <p className="text-[11px] font-medium text-[#9499B5] tracking-wider">
+          <p className="text-[10px] font-medium text-[#9499B5] tracking-wider mt-0.5">
             POS &amp; INVENTORY
           </p>
         </div>
       </div>
 
-      <nav aria-label="Navigasi Owner" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <nav aria-label="Navigasi Owner" className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <p className="px-3 mb-2 text-[11px] font-bold tracking-wider text-[#9499B5]">
+            <p className="px-2 mb-2.5 text-[11px] font-bold tracking-wider text-[#8B90AC]">
               {group.label}
             </p>
-            <ul className="space-y-1">
+            <ul className="space-y-1.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.ready && pathname === item.href;
@@ -78,15 +85,13 @@ function SidebarContent({ pathname, user, onNavigate }) {
                     <li key={item.label}>
                       <div
                         aria-disabled="true"
-                        className="flex items-center justify-between min-h-[44px] px-3 rounded-lg text-sm font-medium text-[#9499B5] opacity-75 cursor-not-allowed"
+                        className="flex items-center justify-between min-h-[44px] px-3.5 rounded-lg text-[13px] font-medium text-[#82869A] cursor-not-allowed select-none"
                       >
-                        <span className="flex items-center gap-2.5">
-                          <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>{item.label}</span>
+                        <span className="flex items-center gap-3 min-w-0">
+                          <Icon className="w-4 h-4 shrink-0 text-[#82869A]" aria-hidden="true" />
+                          <span className="truncate">{item.label}</span>
                         </span>
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#1C1E30] text-[#9499B5] border border-[#2D314D]">
-                          Segera
-                        </span>
+                        <span className="text-[11px] font-medium text-[#82869A]">Segera</span>
                       </div>
                     </li>
                   );
@@ -100,8 +105,8 @@ function SidebarContent({ pathname, user, onNavigate }) {
                       aria-current={isActive ? "page" : undefined}
                       className={
                         isActive
-                          ? "relative flex items-center gap-2.5 min-h-[44px] px-3 rounded-lg bg-[#242742] text-white text-sm font-semibold"
-                          : "flex items-center gap-2.5 min-h-[44px] px-3 rounded-lg text-[#CBD0E3] hover:bg-[#1C1E30] hover:text-white text-sm font-medium transition-colors"
+                          ? "relative flex items-center gap-3 min-h-[44px] px-3.5 rounded-lg bg-[#242742] text-white text-[13px] font-bold"
+                          : "flex items-center gap-3 min-h-[44px] px-3.5 rounded-lg text-[#9FA3BF] hover:bg-[#1C1E30] hover:text-white text-[13px] font-medium transition-colors"
                       }
                     >
                       {isActive ? (
@@ -114,7 +119,7 @@ function SidebarContent({ pathname, user, onNavigate }) {
                         className={`w-4 h-4 shrink-0 ${isActive ? "text-[#93A3F8]" : "text-[#9499B5]"}`}
                         aria-hidden="true"
                       />
-                      <span>{item.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </Link>
                   </li>
                 );
@@ -124,18 +129,28 @@ function SidebarContent({ pathname, user, onNavigate }) {
         ))}
       </nav>
 
-      <div className="p-3 border-t border-[#23263B] space-y-3">
-        <LogoutButton className="w-full justify-start" label="Logout" />
-        <div className="flex items-center gap-3 p-3 rounded-lg bg-[#1C1E30]">
+      <div className="px-4 pb-5 pt-3 border-t border-[#23263B] space-y-3">
+        <Link
+          href="/pos"
+          onClick={onNavigate}
+          className="sm:hidden flex items-center justify-center gap-2 min-h-[44px] px-3.5 rounded-lg bg-[#1C1E30] text-[#CBD0E3] border border-[#2D314D] hover:bg-[#252840] hover:text-white text-sm font-semibold transition-colors"
+        >
+          <Store className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Buka Meja Kasir</span>
+        </Link>
+        <LogoutButton className="w-full justify-start" label="Logout" variant="dark" />
+        <div className="flex items-center gap-3 px-3 py-3 rounded-[10px] bg-[#1C1E30]">
           <div
-            className="w-9 h-9 rounded-lg bg-[#2C3050] text-[#A5B4FC] font-bold text-sm flex items-center justify-center shrink-0"
+            className="w-9 h-9 rounded-full bg-[#2C3050] text-[#A5B4FC] font-bold text-sm flex items-center justify-center shrink-0"
             aria-hidden="true"
           >
-            {initial}
+            {profileInitial}
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white truncate">{user?.nama_lengkap}</p>
-            <p className="text-xs text-[#9499B5]">Administrator</p>
+            <p className="text-[13px] font-bold text-white truncate">
+              {user?.nama_lengkap || "Owner Zia Mart"}
+            </p>
+            <p className="text-[11px] text-[#9499B5]">Administrator</p>
           </div>
         </div>
       </div>
@@ -149,7 +164,7 @@ export default function OwnerShell({ user, children }) {
   const menuTriggerRef = useRef(null);
   const closeDrawerRef = useRef(null);
   const pageTitle = getPageTitle(pathname);
-  const initial = (user?.nama_lengkap || "O").charAt(0).toUpperCase();
+  const profileInitial = getProfileInitial(user?.nama_lengkap);
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
@@ -170,95 +185,96 @@ export default function OwnerShell({ user, children }) {
   }, [mobileMenuOpen]);
 
   return (
-    <div className="min-h-screen flex bg-[#F5F6FA] text-[#131523]">
-      <a href="#main-content" className="skip-link">
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-[#131523] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
         Lewati ke konten utama
       </a>
 
-      {/* Sidebar Desktop */}
-      <aside className="hidden lg:block w-60 shrink-0 sticky top-0 h-screen">
-        <SidebarContent pathname={pathname} user={user} />
-      </aside>
+      <div className="min-h-screen flex bg-[#F5F6FA] text-[#131523]">
+        {/* Sidebar Desktop */}
+        <aside className="hidden lg:block w-60 shrink-0 sticky top-0 h-screen">
+          <SidebarContent pathname={pathname} user={user} profileInitial={profileInitial} />
+        </aside>
 
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen ? (
-        <div
-          id="mobile-owner-nav"
-          className="fixed inset-0 z-50 lg:hidden flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu Navigasi Owner"
-        >
+        {/* Mobile Navigation Drawer */}
+        {mobileMenuOpen ? (
           <div
-            className="fixed inset-0 bg-[#131523]/60"
-            aria-hidden="true"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div className="relative z-10 w-64 max-w-[85vw] h-full shadow-2xl flex flex-col bg-[#131523]">
-            <button
-              ref={closeDrawerRef}
-              type="button"
+            id="mobile-owner-nav"
+            className="fixed inset-0 z-50 lg:hidden flex"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu Navigasi Owner"
+          >
+            <div
+              className="fixed inset-0 bg-[#131523]/60"
+              aria-hidden="true"
               onClick={() => setMobileMenuOpen(false)}
-              aria-label="Tutup menu"
-              className="absolute top-3 right-3 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-[#1C1E30] text-white hover:bg-[#252840]"
-            >
-              <X className="w-5 h-5" aria-hidden="true" />
-            </button>
-            <SidebarContent
-              pathname={pathname}
-              user={user}
-              onNavigate={() => setMobileMenuOpen(false)}
             />
-          </div>
-        </div>
-      ) : null}
-
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 bg-white border-b border-[#E5E7EB] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              ref={menuTriggerRef}
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-owner-nav"
-              className="lg:hidden inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-[#D1D5DB] bg-white text-sm font-semibold text-[#131523] hover:bg-[#F5F6FA]"
-            >
-              <Menu className="w-4 h-4" aria-hidden="true" />
-              <span>Menu</span>
-            </button>
-            <h1 className="text-base sm:text-xl font-bold text-[#131523] truncate">
-              {pageTitle}
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              href="/pos"
-              className="hidden sm:inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-lg bg-[#F0F4FF] text-[#4353C9] border border-[#C7D2FE] text-xs font-semibold hover:bg-[#E0E7FF]"
-            >
-              <Boxes className="w-4 h-4" aria-hidden="true" />
-              <span>Pratinjau Rute Kasir</span>
-            </Link>
-            <div className="flex items-center gap-2.5">
-              <div
-                className="w-9 h-9 rounded-full bg-[#4353C9] text-white font-bold text-sm flex items-center justify-center shrink-0"
-                aria-hidden="true"
+            <div className="relative z-10 w-64 max-w-[85vw] h-full shadow-2xl flex flex-col bg-[#131523]">
+              <button
+                ref={closeDrawerRef}
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Tutup menu"
+                className="absolute top-3.5 right-3 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-[#1C1E30] text-white hover:bg-[#252840]"
               >
-                {initial}
-              </div>
-              <div className="hidden md:block leading-tight">
-                <p className="text-xs font-bold text-[#131523]">{user?.nama_lengkap}</p>
-                <p className="text-[11px] text-[#5F637A]">@{user?.username}</p>
-              </div>
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <SidebarContent
+                pathname={pathname}
+                user={user}
+                profileInitial={profileInitial}
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
             </div>
           </div>
-        </header>
+        ) : null}
 
-        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6">
-          {children}
-        </main>
+        <div className="flex-1 min-w-0 flex flex-col">
+          <header className="h-16 bg-white border-b border-[#E5E7EB] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                ref={menuTriggerRef}
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-owner-nav"
+                className="lg:hidden inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-[#D1D5DB] bg-white text-sm font-semibold text-[#131523] hover:bg-[#F5F6FA]"
+              >
+                <Menu className="w-4 h-4" aria-hidden="true" />
+                <span>Menu</span>
+              </button>
+              <h1 className="text-lg sm:text-xl font-bold text-[#131523] truncate">
+                {pageTitle}
+              </h1>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <Link
+                href="/pos"
+                className="hidden sm:inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-[#F0F4FF] text-[#4353C9] border border-[#C7D2FE] text-xs font-semibold hover:bg-[#E0E7FF] transition-colors"
+              >
+                <Store className="w-4 h-4" aria-hidden="true" />
+                <span>Buka Meja Kasir</span>
+              </Link>
+              <div
+                className="w-9 h-9 rounded-full bg-[#4353C9] text-white font-bold text-sm flex items-center justify-center shrink-0"
+                title={user?.nama_lengkap || "Owner Zia Mart"}
+                aria-label={`Profil ${user?.nama_lengkap || "Owner Zia Mart"}`}
+              >
+                {profileInitial}
+              </div>
+            </div>
+          </header>
+
+          <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

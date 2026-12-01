@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRight, Store, Users } from "lucide-react";
+import { ArrowRight, Store, Tags, Truck, Users } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { formatRupiah } from "@/lib/utils";
 import Badge from "@/components/ui/Badge";
@@ -22,6 +22,7 @@ async function OwnerSummaryContent() {
     shiftBerjalan,
     totalBarang,
     totalKategori,
+    totalSupplier,
     transaksiHariIniAgg,
     daftarPetugas,
   ] = await Promise.all([
@@ -30,6 +31,7 @@ async function OwnerSummaryContent() {
     prisma.shift.count({ where: { status: "AKTIF" } }),
     prisma.barang.count({ where: { is_active: true } }),
     prisma.kategori.count(),
+    prisma.supplier.count(),
     prisma.transaksi.aggregate({
       where: { tanggal_transaksi: { gte: startOfToday } },
       _count: { _all: true },
@@ -114,7 +116,7 @@ async function OwnerSummaryContent() {
               {totalBarang}
             </p>
             <p className="text-[11px] font-semibold text-[#5F637A] mt-2 tabular-nums">
-              {totalKategori} kategori terdaftar
+              {totalKategori} kategori &bull; {totalSupplier} supplier
             </p>
           </div>
           <Badge tone="neutral" className="px-2.5 py-1 text-[11px] font-bold">
@@ -245,27 +247,49 @@ async function OwnerSummaryContent() {
             </p>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <Link
-              href="/dashboard/kasir"
-              className="flex items-center justify-between gap-3 min-h-[48px] px-4 py-3 rounded-lg bg-[#4353C9] text-white text-sm font-semibold hover:bg-[#3745B3] transition-colors"
+              href="/dashboard/kategori"
+              className="flex items-center justify-between gap-3 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#4353C9] text-white text-sm font-semibold hover:bg-[#3745B3] transition-colors"
             >
               <span className="flex items-center gap-2.5">
-                <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Kelola Akun Kasir</span>
+                <Tags className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Kategori Barang</span>
               </span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </Link>
 
             <Link
-              href="/pos"
-              className="flex items-center justify-between gap-3 min-h-[48px] px-4 py-3 rounded-lg bg-[#F0F4FF] text-[#4353C9] border border-[#C7D2FE] text-sm font-semibold hover:bg-[#E0E7FF] transition-colors"
+              href="/dashboard/supplier"
+              className="flex items-center justify-between gap-3 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#F0F4FF] text-[#4353C9] border border-[#C7D2FE] text-sm font-semibold hover:bg-[#E0E7FF] transition-colors"
             >
               <span className="flex items-center gap-2.5">
-                <Store className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Buka Meja Kasir</span>
+                <Truck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Kelola Supplier</span>
               </span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </Link>
+
+            <Link
+              href="/dashboard/kasir"
+              className="flex items-center justify-between gap-3 min-h-[44px] px-4 py-2.5 rounded-lg bg-white text-[#131523] border border-[#E5E7EB] text-sm font-semibold hover:bg-[#F5F6FA] transition-colors"
+            >
+              <span className="flex items-center gap-2.5">
+                <Users className="w-4 h-4 shrink-0 text-[#5F637A]" aria-hidden="true" />
+                <span>Kelola Akun Kasir</span>
+              </span>
+              <ArrowRight className="w-4 h-4 shrink-0 text-[#5F637A]" aria-hidden="true" />
+            </Link>
+
+            <Link
+              href="/pos"
+              className="flex items-center justify-between gap-3 min-h-[44px] px-4 py-2.5 rounded-lg bg-white text-[#131523] border border-[#E5E7EB] text-sm font-semibold hover:bg-[#F5F6FA] transition-colors"
+            >
+              <span className="flex items-center gap-2.5">
+                <Store className="w-4 h-4 shrink-0 text-[#5F637A]" aria-hidden="true" />
+                <span>Buka Meja Kasir</span>
+              </span>
+              <ArrowRight className="w-4 h-4 shrink-0 text-[#5F637A]" aria-hidden="true" />
             </Link>
           </div>
         </aside>

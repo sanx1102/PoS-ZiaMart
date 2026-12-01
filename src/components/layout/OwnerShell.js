@@ -23,8 +23,7 @@ const NAV_GROUPS = [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, ready: true },
       // TODO: Aktifkan rute Master Barang setelah halaman katalog tersedia.
       { label: "Master Barang", href: null, icon: Package, ready: false },
-      // TODO: Aktifkan rute Kategori Barang setelah modul kategori digabung.
-      { label: "Kategori Barang", href: null, icon: Tags, ready: false },
+      { label: "Kategori Barang", href: "/dashboard/kategori", icon: Tags, ready: true },
       // TODO: Aktifkan rute Laporan setelah halaman laporan tersedia.
       { label: "Laporan", href: null, icon: BarChart3, ready: false },
     ],
@@ -33,13 +32,14 @@ const NAV_GROUPS = [
     label: "PENGATURAN",
     items: [
       { label: "Akun Kasir", href: "/dashboard/kasir", icon: Users, ready: true },
-      // TODO: Aktifkan rute Kelola Supplier setelah modul supplier digabung.
-      { label: "Kelola Supplier", href: null, icon: Truck, ready: false },
+      { label: "Kelola Supplier", href: "/dashboard/supplier", icon: Truck, ready: true },
     ],
   },
 ];
 
 function getPageTitle(pathname) {
+  if (pathname === "/dashboard/kategori") return "Data Kategori Barang";
+  if (pathname === "/dashboard/supplier") return "Kelola Data Rekanan Supplier";
   if (pathname === "/dashboard/kasir") return "Kelola Data Akun Kasir & User";
   return "Dashboard Overview";
 }

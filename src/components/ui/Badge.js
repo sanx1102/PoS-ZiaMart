@@ -5,6 +5,7 @@ const TONES = {
   amber: "bg-[#FFF7EB] text-[#9A4205] border-[#FCD9A8]",
   green: "bg-[#E8F5E9] text-[#166534] border-[#BBF7D0]",
   red: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]",
+  dark: "bg-[#131523] text-white border-[#131523]",
   neutral: "bg-[#F3F4F6] text-[#374151] border-[#D1D5DB]",
 };
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -9,7 +10,17 @@ const FOCUSABLE_SELECTOR =
 const INITIAL_INPUT_SELECTOR =
   'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])';
 
-export default function Modal({ isOpen, onClose, title, children, footer, maxWidth = "max-w-[500px]" }) {
+export default function Modal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  footer,
+  maxWidth = "max-w-[500px]",
+  headerClassName = "",
+  bodyClassName = "",
+  footerClassName = "",
+}) {
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
@@ -100,7 +111,12 @@ export default function Modal({ isOpen, onClose, title, children, footer, maxWid
         aria-labelledby={titleId}
         className={`w-full ${maxWidth} bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden focus:outline-none`}
       >
-        <div className="flex items-center justify-between px-6 py-4 bg-[#FAFAFD] border-b border-[#EAEAEA]">
+        <div
+          className={cn(
+            "flex items-center justify-between px-6 py-4 bg-[#FAFAFD] border-b border-[#EAEAEA]",
+            headerClassName
+          )}
+        >
           <h2 id={titleId} className="text-base font-bold text-[#131523]">
             {title}
           </h2>
@@ -114,10 +130,15 @@ export default function Modal({ isOpen, onClose, title, children, footer, maxWid
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto flex-1">{children}</div>
+        <div className={cn("p-6 overflow-y-auto flex-1", bodyClassName)}>{children}</div>
 
         {footer ? (
-          <div className="px-6 py-4 bg-[#FAFAFD] border-t border-[#EAEAEA] flex flex-wrap items-center justify-end gap-3">
+          <div
+            className={cn(
+              "px-6 py-4 bg-[#FAFAFD] border-t border-[#EAEAEA] flex flex-wrap items-center justify-end gap-3",
+              footerClassName
+            )}
+          >
             {footer}
           </div>
         ) : null}

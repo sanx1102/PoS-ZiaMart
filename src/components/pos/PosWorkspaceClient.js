@@ -149,7 +149,7 @@ export default function PosWorkspaceClient({ user, initialShiftData }) {
               </Link>
             ) : null}
 
-            {!activeShift ? <LogoutButton label="Logout" variant="light" /> : null}
+            <LogoutButton label="Logout" variant="light" />
           </div>
         </header>
 
@@ -252,12 +252,6 @@ export default function PosWorkspaceClient({ user, initialShiftData }) {
                         aria-hidden="true"
                       />
                       <span>{refreshing ? "Memuat..." : "Muat Ulang"}</span>
-                    </Button>
-                    <Button
-                      variant="dangerOutline"
-                      onClick={() => setTutupModalOpen(true)}
-                    >
-                      <span>Tutup Kasir</span>
                     </Button>
                   </div>
                 </div>

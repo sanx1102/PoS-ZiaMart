@@ -1,29 +1,53 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Eye, EyeOff, Lock, User } from "lucide-react";
 import Button from "@/components/ui/Button";
 
 export default function LoginForm() {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const resetFormState = useCallback(() => {
+    setIsLoading(false);
+    setError("");
+    setUsername("");
+    setPassword("");
+    setShowPassword(false);
+  }, []);
+
+  useEffect(() => {
+    const frameId = window.requestAnimationFrame(() => {
+      resetFormState();
+    });
+
+    function handlePageShow() {
+      resetFormState();
+    }
+
+    window.addEventListener("pageshow", handlePageShow);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, [resetFormState]);
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setErrorMessage("");
+    if (isLoading) return;
+    setError("");
 
     const trimmedUser = username.trim();
     if (!trimmedUser || !password) {
-      setErrorMessage("Masukkan username dan password terlebih dahulu.");
+      setError("Masukkan username dan password terlebih dahulu.");
       return;
     }
 
-    setSubmitting(true);
+    setIsLoading(true);
+    let redirected = false;
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
@@ -33,16 +57,18 @@ export default function LoginForm() {
 
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(data?.message || "Login gagal. Periksa kembali kredensial Anda.");
-        setSubmitting(false);
+        setError(data?.message || "Login gagal. Periksa kembali kredensial Anda.");
         return;
       }
 
-      router.push(data.redirectTo || "/");
-      router.refresh();
+      redirected = true;
+      window.location.replace(data.redirectTo || "/");
     } catch {
-      setErrorMessage("Tidak dapat terhubung ke server lokal. Coba beberapa saat lagi.");
-      setSubmitting(false);
+      setError("Tidak dapat terhubung ke server lokal. Coba beberapa saat lagi.");
+    } finally {
+      if (!redirected) {
+        setIsLoading(false);
+      }
     }
   }
 
@@ -73,18 +99,18 @@ export default function LoginForm() {
           </p>
         </div>
 
-        {errorMessage ? (
+        {error ? (
           <div
             role="alert"
             aria-live="assertive"
             className="mb-5 flex items-start gap-2.5 p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-sm"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{errorMessage}</span>
+            <span>{error}</span>
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <form onSubmit={handleSubmit} autoComplete="off" noValidate className="space-y-4">
           <div>
             <label
               htmlFor="username"
@@ -101,7 +127,7 @@ export default function LoginForm() {
                 id="username"
                 name="username"
                 type="text"
-                autoComplete="username"
+                autoComplete="off"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -127,7 +153,7 @@ export default function LoginForm() {
                 id="password"
                 name="password"
                 type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
+                autoComplete="off"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -156,10 +182,10 @@ export default function LoginForm() {
 
           <Button
             type="submit"
-            disabled={submitting}
+            disabled={isLoading}
             className="w-full min-h-[48px] rounded-[10px] text-[15px] font-bold"
           >
-            {submitting ? "Memeriksa Akun..." : "Masuk ke Sistem"}
+            {isLoading ? "Memeriksa Akun..." : "Masuk ke Sistem"}
           </Button>
         </form>
 

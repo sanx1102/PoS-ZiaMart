@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
@@ -435,7 +434,6 @@ export default function TutupShiftModal({
   initialRingkasan = null,
   onShiftClosed,
 }) {
-  const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [ready, setReady] = useState(Boolean(initialRingkasan));
@@ -457,10 +455,8 @@ export default function TutupShiftModal({
     setLoggingOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-      router.refresh();
-    } catch {
-      setLoggingOut(false);
+    } finally {
+      window.location.replace("/login");
     }
   }
 

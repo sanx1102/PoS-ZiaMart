@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertCircle, PackagePlus, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertCircle, Search } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import { handleIntegerKeyDown, sanitizeIntegerInput } from "@/lib/utils";
 
 const QUICK_QTY_STEPS = [5, 10, 20, 50];
+
+const LABEL_CLASS = "block text-xs font-medium text-gray-700 mb-1.5";
+const INPUT_BASE_CLASS =
+  "w-full h-11 sm:h-10 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 font-normal placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
 
 function RestockFormFields({
   initialItem,
@@ -26,6 +30,7 @@ function RestockFormFields({
   );
   const [qtyMasuk, setQtyMasuk] = useState("1");
   const [validationError, setValidationError] = useState("");
+  const qtyInputRef = useRef(null);
 
   useEffect(() => {
     if (initialItem) {
@@ -107,11 +112,11 @@ function RestockFormFields({
   const activeError = validationError || serverError || optionsError;
 
   return (
-    <form id="restock-form" onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form id="restock-form" onSubmit={handleSubmit} noValidate className="space-y-3.5">
       {activeError ? (
         <div
           role="alert"
-          className="flex items-start gap-2 p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-medium"
+          className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-medium"
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{activeError}</span>
@@ -121,15 +126,12 @@ function RestockFormFields({
       {!initialItem ? (
         <div className="space-y-3">
           <div>
-            <label
-              htmlFor="restock-search"
-              className="block text-xs font-bold text-[#374151] mb-1.5"
-            >
-              Cari Barang (Nama atau Barcode)
+            <label htmlFor="restock-search" className={LABEL_CLASS}>
+              Cari Barang
             </label>
             <div className="relative">
               <Search
-                className="w-4 h-4 text-[#5F637A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -140,12 +142,17 @@ function RestockFormFields({
                   const nextQuery = e.target.value;
                   setSearchItem(nextQuery);
                   const q = nextQuery.trim().toLowerCase();
-                  const firstMatch = options.find(
-                    (item) =>
-                      !q ||
-                      item.nama_barang.toLowerCase().includes(q) ||
-                      (item.barcode && item.barcode.toLowerCase().includes(q))
+                  const exactMatch = options.find(
+                    (item) => item.barcode && item.barcode.toLowerCase() === q
                   );
+                  const firstMatch =
+                    exactMatch ||
+                    options.find(
+                      (item) =>
+                        !q ||
+                        item.nama_barang.toLowerCase().includes(q) ||
+                        (item.barcode && item.barcode.toLowerCase().includes(q))
+                    );
                   if (firstMatch) {
                     setSelectedId(String(firstMatch.id_barang));
                     onReadyStateChange?.(true);
@@ -154,17 +161,23 @@ function RestockFormFields({
                     onReadyStateChange?.(false);
                   }
                 }}
-                placeholder="Ketik nama barang atau scan barcode..."
-                className="w-full min-h-[44px] pl-10 pr-3.5 rounded-lg bg-[#FAFAFD] border border-[#E2E6F0] text-sm text-[#131523] placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
+                onKeyDown={(e) => {
+                  // Cegah karakter Enter dari USB barcode scanner men-submit form prematur.
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (activeItem) {
+                      qtyInputRef.current?.focus();
+                    }
+                  }
+                }}
+                placeholder="Scan barcode atau cari nama barang..."
+                className={`${INPUT_BASE_CLASS} pl-9`}
               />
             </div>
           </div>
 
           <div>
-            <label
-              htmlFor="restock-barang"
-              className="block text-xs font-bold text-[#374151] mb-1.5"
-            >
+            <label htmlFor="restock-barang" className={LABEL_CLASS}>
               Pilih Barang *
             </label>
             <select
@@ -175,7 +188,7 @@ function RestockFormFields({
                 onReadyStateChange?.(Boolean(e.target.value));
               }}
               disabled={loadingOptions || filteredOptions.length === 0}
-              className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#E2E6F0] text-sm text-[#131523] focus:bg-white focus:border-[#4353C9]"
+              className={INPUT_BASE_CLASS}
             >
               {loadingOptions ? (
                 <option value="">Memuat daftar barang...</option>
@@ -194,85 +207,95 @@ function RestockFormFields({
       ) : null}
 
       {activeItem ? (
-        <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-4 space-y-2.5">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-[#131523]">{activeItem.nama_barang}</p>
-              <p className="text-xs text-[#5F637A] mt-0.5">
-                {activeItem.barcode ? `Barcode: ${activeItem.barcode}` : "Tanpa barcode"} &bull;{" "}
-                {activeItem.supplier?.nama_supplier || "-"}
+        <div className="bg-gray-50/80 border border-gray-200/80 rounded-lg px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-gray-900 truncate">
+                {activeItem.nama_barang}
               </p>
+              {activeItem.is_konsinyasi ? (
+                <Badge tone="dark" className="px-2 py-0.5 text-[11px]">
+                  Konsinyasi
+                </Badge>
+              ) : (
+                <Badge tone="green" className="px-2 py-0.5 text-[11px]">
+                  Toko
+                </Badge>
+              )}
             </div>
-            {activeItem.is_konsinyasi ? (
-              <Badge tone="dark">Konsinyasi</Badge>
-            ) : (
-              <Badge tone="green">Toko</Badge>
-            )}
+            <p className="text-xs text-gray-500 mt-0.5 truncate">
+              {activeItem.barcode || "Tanpa barcode"} &bull;{" "}
+              {activeItem.supplier?.nama_supplier || "-"}
+            </p>
           </div>
-
-          <div className="grid grid-cols-2 gap-3 pt-1 border-t border-[#E5E7EB]">
-            <div>
-              <p className="text-[11px] font-medium text-[#5F637A]">Stok Saat Ini</p>
-              <p className="text-base font-bold text-[#131523] tabular-nums">
-                {activeItem.stok} {activeItem.satuan}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] font-medium text-[#5F637A]">Batas Min. Stok</p>
-              <p className="text-base font-bold text-[#5F637A] tabular-nums">
-                {activeItem.stok_minimum} {activeItem.satuan}
-              </p>
-            </div>
-          </div>
+          <p className="text-xs font-medium text-gray-600 tabular-nums shrink-0">
+            Stok: {activeItem.stok} {activeItem.satuan} &middot; Min: {activeItem.stok_minimum}{" "}
+            {activeItem.satuan}
+          </p>
         </div>
       ) : null}
 
       <div>
-        <label htmlFor="restock-qty" className="block text-xs font-bold text-[#374151] mb-1.5">
-          Jumlah Kuantitas Masuk ({activeItem?.satuan || "Unit"}) *
+        <label htmlFor="restock-qty" className={LABEL_CLASS}>
+          Jumlah Masuk *
         </label>
-        <input
-          id="restock-qty"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          required
-          value={qtyMasuk}
-          onKeyDown={handleIntegerKeyDown}
-          onChange={(e) => {
-            if (validationError) setValidationError("");
-            if (serverError) onClearServerError?.();
-            setQtyMasuk(sanitizeIntegerInput(e.target.value));
-          }}
-          placeholder="Masukkan jumlah stok masuk"
-          className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#E2E6F0] text-sm font-bold tabular-nums text-[#131523] placeholder:font-normal placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
-        />
-
-        <div className="flex flex-wrap gap-2 mt-2.5">
-          {QUICK_QTY_STEPS.map((step) => (
-            <button
-              key={step}
-              type="button"
-              onClick={() => handleQuickAdd(step)}
-              className="min-h-[44px] px-3.5 rounded-lg bg-[#F0F4FF] text-[#4353C9] border border-[#C7D2FE] text-xs font-bold hover:bg-[#E0E7FF] transition-colors tabular-nums"
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <div className="relative flex-1 min-w-[140px]">
+            <input
+              ref={qtyInputRef}
+              id="restock-qty"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              required
+              value={qtyMasuk}
+              onKeyDown={handleIntegerKeyDown}
+              onChange={(e) => {
+                if (validationError) setValidationError("");
+                if (serverError) onClearServerError?.();
+                setQtyMasuk(sanitizeIntegerInput(e.target.value));
+              }}
+              placeholder="0"
+              className={`${INPUT_BASE_CLASS} pr-16 tabular-nums`}
+            />
+            <span
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-500"
+              aria-hidden="true"
             >
-              +{step}
-            </button>
-          ))}
+              {activeItem?.satuan || "Pcs"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {QUICK_QTY_STEPS.map((step) => (
+              <button
+                key={step}
+                type="button"
+                onClick={() => handleQuickAdd(step)}
+                className="h-11 sm:h-10 px-3 rounded-lg bg-white border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 active:bg-gray-100 transition-colors tabular-nums"
+              >
+                +{step}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {activeItem ? (
-        <div className="rounded-xl border border-[#C7D2FE] bg-[#F0F4FF] p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-[#4353C9]">Estimasi Stok Akhir</p>
-            <p className="text-lg font-bold text-[#131523] tabular-nums mt-0.5">
-              {estimasiStokAkhir} {activeItem.satuan}
-            </p>
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-gray-50 border border-gray-200/80">
+          <span className="text-xs font-medium text-gray-700">Stok Setelah Restock</span>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="text-sm font-semibold text-gray-900 tabular-nums">
+              {activeItem.stok} &rarr; {estimasiStokAkhir} {activeItem.satuan}
+            </span>
+            <Badge
+              pill
+              tone={stillLowAfterRestock ? "amber" : "green"}
+              className="px-2 py-0.5 text-[11px]"
+            >
+              {stillLowAfterRestock ? "Menipis" : "Aman"}
+            </Badge>
           </div>
-          <Badge pill tone={stillLowAfterRestock ? "amber" : "green"}>
-            {stillLowAfterRestock ? "Masih Menipis" : "Stok Aman"}
-          </Badge>
         </div>
       ) : null}
     </form>
@@ -324,20 +347,28 @@ export default function RestockModal({ isOpen, sessionKey, onClose, initialItem,
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Stok Masuk Cepat (Restock)"
-      maxWidth="max-w-[500px]"
+      title="Stok Masuk"
+      maxWidth="max-w-lg"
+      headerClassName="bg-white border-b border-gray-100 px-6 py-3.5"
+      bodyClassName="px-6 py-4"
+      footerClassName="bg-white border-t border-gray-100 px-6 py-3.5 gap-2.5"
       footer={
         <>
-          <Button variant="secondary" onClick={handleClose} disabled={submitting}>
+          <Button
+            variant="secondary"
+            onClick={handleClose}
+            disabled={submitting}
+            className="min-h-0 h-11 sm:h-10 px-4"
+          >
             Batal
           </Button>
           <Button
             type="submit"
             form="restock-form"
             disabled={submitting || (!initialItem && !hasSelectableItem)}
+            className="min-h-0 h-11 sm:h-10 px-5"
           >
-            <PackagePlus className="w-4 h-4" aria-hidden="true" />
-            <span>{submitting ? "Memproses..." : "Tambah Stok Masuk"}</span>
+            {submitting ? "Menyimpan..." : "Simpan Stok"}
           </Button>
         </>
       }

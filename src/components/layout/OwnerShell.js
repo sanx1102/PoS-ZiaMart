@@ -37,7 +37,7 @@ const NAV_GROUPS = [
 ];
 
 function getPageTitle(pathname) {
-  if (pathname === "/dashboard/barang") return "Manajemen Data Barang";
+  if (pathname === "/dashboard/barang") return "Master Barang";
   if (pathname === "/dashboard/kategori") return "Data Kategori Barang";
   if (pathname === "/dashboard/supplier") return "Kelola Data Rekanan Supplier";
   if (pathname === "/dashboard/kasir") return "Kelola Data Akun Kasir & User";

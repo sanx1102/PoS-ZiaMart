@@ -1,11 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, PackagePlus, Plus, Search } from "lucide-react";
-import Badge from "@/components/ui/Badge";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import Button from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
-import FeedbackBanner from "@/components/ui/FeedbackBanner";
 import Modal from "@/components/ui/Modal";
 import BarangFormModal from "./BarangFormModal";
 import RestockModal from "./RestockModal";
@@ -29,6 +36,9 @@ const INITIAL_PAGINATION = {
   totalPages: 1,
 };
 
+const CONTROL_CLASS =
+  "h-11 sm:h-9 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
+
 function formatShortDate(isoDate) {
   if (!isoDate) return null;
   return new Intl.DateTimeFormat("id-ID", {
@@ -37,6 +47,54 @@ function formatShortDate(isoDate) {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(isoDate));
+}
+
+function FloatingToast({ message, onDismiss }) {
+  useEffect(() => {
+    if (!message) return undefined;
+    const timer = setTimeout(() => {
+      onDismiss?.();
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [message, onDismiss]);
+
+  if (!message) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed top-4 right-4 z-50 max-w-sm w-[calc(100vw-2rem)] sm:w-auto bg-white border border-gray-200 rounded-xl shadow-lg px-4 py-3 flex items-center justify-between gap-3"
+    >
+      <span className="flex items-center gap-2.5 min-w-0 text-sm font-medium text-gray-900">
+        <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0" aria-hidden="true" />
+        <span className="break-words">{message}</span>
+      </span>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Tutup pemberitahuan"
+        className="inline-flex items-center justify-center w-11 h-11 sm:w-7 sm:h-7 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 shrink-0 transition-colors"
+      >
+        <X className="w-4 h-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function TipeBadge({ isKonsinyasi }) {
+  if (isKonsinyasi) {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/80 whitespace-nowrap">
+        Konsinyasi
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/80 whitespace-nowrap">
+      Toko
+    </span>
+  );
 }
 
 export default function BarangManagementClient() {
@@ -72,6 +130,8 @@ export default function BarangManagementClient() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);
+
+  const dismissFeedback = useCallback(() => setFeedback(""), []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -199,7 +259,7 @@ export default function BarangManagementClient() {
       const deletedName = deleteTarget.nama_barang;
       setDeleteTarget(null);
       setDeleting(false);
-      setFeedback(`Barang "${deletedName}" berhasil dinonaktifkan dari katalog aktif.`);
+      setFeedback(`Barang "${deletedName}" berhasil dinonaktifkan.`);
       reloadCatalog();
     } catch {
       setDeleteError("Gagal menghubungi server saat menonaktifkan barang.");
@@ -219,77 +279,106 @@ export default function BarangManagementClient() {
   const showingTo = Math.min(pagination.page * pagination.limit, pagination.totalItems);
 
   return (
-    <div className="w-full space-y-5">
-      <FeedbackBanner message={feedback} onDismiss={() => setFeedback("")} />
+    <div className="w-full">
+      <FloatingToast message={feedback} onDismiss={dismissFeedback} />
 
-      {/* Peringatan Stok Menipis & Kadaluarsa (BR-09, SKPL-F-18) */}
-      {stats.totalStokMenipis > 0 || stats.totalMendekatiKadaluarsa > 0 ? (
-        <section
-          aria-label="Peringatan Inventaris Toko"
-          className="rounded-xl border border-[#FCD9A8] bg-[#FFF7EB] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-[#9A4205] shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="text-xs sm:text-sm text-[#131523] space-y-0.5">
-              <p className="font-bold text-[#9A4205]">Peringatan Batas Stok &amp; Kadaluarsa</p>
-              <p className="text-[#374151]">
-                {stats.totalStokMenipis > 0 ? (
-                  <span>
-                    <strong>{stats.totalStokMenipis} barang</strong> memiliki stok menipis atau
-                    habis ({stats.totalStokHabis} habis).{" "}
+      {/* Kontainer Terpadu: Tab Filter, Toolbar, Tabel, dan Paginasi */}
+      <section
+        aria-label="Katalog Master Barang"
+        className="bg-white border border-gray-200/80 rounded-xl shadow-xs overflow-hidden"
+      >
+        {/* Tab Underline Filter Tipe Produk & Ringkasan Alert Stok */}
+        <div className="border-b border-gray-200 px-4 flex flex-wrap items-center justify-between gap-2">
+          <div role="tablist" aria-label="Filter tipe produk" className="flex items-center gap-5">
+            {[
+              { key: "Semua", label: "Semua", count: stats.totalProduk },
+              { key: "Reguler", label: "Reguler Toko", count: stats.totalReguler },
+              { key: "Konsinyasi", label: "Konsinyasi", count: stats.totalKonsinyasi },
+            ].map((tab) => {
+              const active = tipeFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setLoading(true);
+                    setTipeFilter(tab.key);
+                    setPage(1);
+                  }}
+                  className={
+                    active
+                      ? "inline-flex items-center gap-2 py-3 px-0.5 text-sm font-semibold text-[#4353C9] border-b-2 border-[#4353C9] -mb-px whitespace-nowrap"
+                      : "inline-flex items-center gap-2 py-3 px-0.5 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent -mb-px whitespace-nowrap transition-colors"
+                  }
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={
+                      active
+                        ? "px-1.5 py-0.5 text-xs font-medium rounded-full bg-[#4353C9]/10 text-[#4353C9] tabular-nums"
+                        : "px-1.5 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-600 tabular-nums"
+                    }
+                  >
+                    {tab.count}
                   </span>
-                ) : null}
-                {stats.totalMendekatiKadaluarsa > 0 ? (
-                  <span>
-                    <strong>{stats.totalMendekatiKadaluarsa} barang</strong> mendekati atau melewati
-                    tanggal kadaluarsa.
-                  </span>
-                ) : null}
-              </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {stats.totalStokMenipis > 0 || stats.totalMendekatiKadaluarsa > 0 ? (
+            <div className="flex flex-wrap items-center gap-2 py-2">
+              {stats.totalStokMenipis > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoading(true);
+                    setStatusStokFilter((prev) => (prev === "MENIPIS" ? "Semua" : "MENIPIS"));
+                    setPage(1);
+                  }}
+                  className={
+                    statusStokFilter === "MENIPIS"
+                      ? "px-2.5 py-1 rounded-md text-xs font-medium bg-[#B91C1C] text-white tabular-nums"
+                      : "px-2.5 py-1 rounded-md text-xs font-medium bg-red-50 text-[#B91C1C] border border-red-200/80 hover:bg-red-100/80 tabular-nums transition-colors"
+                  }
+                >
+                  {stats.totalStokMenipis} Stok Menipis
+                </button>
+              ) : null}
+              {stats.totalMendekatiKadaluarsa > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoading(true);
+                    setStatusStokFilter((prev) =>
+                      prev === "KADALUARSA" ? "Semua" : "KADALUARSA"
+                    );
+                    setPage(1);
+                  }}
+                  className={
+                    statusStokFilter === "KADALUARSA"
+                      ? "px-2.5 py-1 rounded-md text-xs font-medium bg-amber-700 text-white tabular-nums"
+                      : "px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100/80 tabular-nums transition-colors"
+                  }
+                >
+                  {stats.totalMendekatiKadaluarsa} Mendekati Kadaluarsa
+                </button>
+              ) : null}
             </div>
-          </div>
+          ) : null}
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {stats.totalStokMenipis > 0 ? (
-              <Button
-                variant={statusStokFilter === "MENIPIS" ? "primary" : "secondary"}
-                onClick={() => {
-                  setLoading(true);
-                  setStatusStokFilter((prev) => (prev === "MENIPIS" ? "Semua" : "MENIPIS"));
-                  setPage(1);
-                }}
-                className="text-xs"
-              >
-                {statusStokFilter === "MENIPIS" ? "Tampilkan Semua" : "Lihat Stok Menipis"}
-              </Button>
-            ) : null}
-            {stats.totalMendekatiKadaluarsa > 0 ? (
-              <Button
-                variant={statusStokFilter === "KADALUARSA" ? "primary" : "secondary"}
-                onClick={() => {
-                  setLoading(true);
-                  setStatusStokFilter((prev) => (prev === "KADALUARSA" ? "Semua" : "KADALUARSA"));
-                  setPage(1);
-                }}
-                className="text-xs"
-              >
-                {statusStokFilter === "KADALUARSA" ? "Semua Status" : "Cek Kadaluarsa"}
-              </Button>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      {/* Toolbar Pencarian, Filter & Aksi Utama */}
-      <section className="bg-white rounded-[10px] border border-[#E5E7EB] p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 flex-1">
-            <div className="relative">
+        {/* Toolbar Pencarian, Filter & Aksi Utama */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-gray-100">
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+            <div className="relative w-full sm:max-w-xs">
               <label htmlFor="search-barang" className="sr-only">
                 Cari barcode atau nama barang
               </label>
               <Search
-                className="w-4 h-4 text-[#5F637A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -309,11 +398,11 @@ export default function BarangManagementClient() {
                   }
                 }}
                 placeholder="Cari barcode atau nama barang..."
-                className="w-full min-h-[44px] pl-10 pr-3.5 rounded-lg bg-[#F8F9FC] border border-[#E2E6F0] text-sm text-[#131523] placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"
+                className={`w-full pl-9 ${CONTROL_CLASS}`}
               />
             </div>
 
-            <div>
+            <div className="w-full sm:w-44">
               <label htmlFor="filter-kategori-barang" className="sr-only">
                 Filter kategori barang
               </label>
@@ -325,7 +414,7 @@ export default function BarangManagementClient() {
                   setIdKategoriFilter(e.target.value);
                   setPage(1);
                 }}
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#F5F6FA] border border-[#E2E6F0] text-sm font-medium text-[#131523] focus:bg-white focus:border-[#4353C9]"
+                className={`w-full ${CONTROL_CLASS} text-gray-700`}
               >
                 <option value="">Semua Kategori</option>
                 {kategoris.map((kat) => (
@@ -336,7 +425,7 @@ export default function BarangManagementClient() {
               </select>
             </div>
 
-            <div>
+            <div className="w-full sm:w-44">
               <label htmlFor="filter-status-stok" className="sr-only">
                 Filter status stok barang
               </label>
@@ -348,7 +437,7 @@ export default function BarangManagementClient() {
                   setStatusStokFilter(e.target.value);
                   setPage(1);
                 }}
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#F5F6FA] border border-[#E2E6F0] text-sm font-medium text-[#131523] focus:bg-white focus:border-[#4353C9]"
+                className={`w-full ${CONTROL_CLASS} text-gray-700`}
               >
                 <option value="Semua">Semua Status Stok</option>
                 <option value="MENIPIS">Stok Menipis (&le; Min)</option>
@@ -358,68 +447,25 @@ export default function BarangManagementClient() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-            <Button variant="subtle" onClick={() => openRestockModal(null)} className="px-4">
-              <PackagePlus className="w-4 h-4" aria-hidden="true" />
-              <span>Stok Masuk</span>
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+            <Button
+              variant="secondary"
+              onClick={() => openRestockModal(null)}
+              className="min-h-0 h-11 sm:h-9 px-3.5 text-xs sm:text-sm flex-1 sm:flex-initial"
+            >
+              Stok Masuk
             </Button>
-            <Button onClick={openCreateModal} className="px-5">
+            <Button
+              onClick={openCreateModal}
+              className="min-h-0 h-11 sm:h-9 px-4 text-xs sm:text-sm flex-1 sm:flex-initial"
+            >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Tambah Barang</span>
             </Button>
           </div>
         </div>
 
-        {/* Tab Filter Tipe Produk (Semua / Reguler Toko / Konsinyasi) */}
-        <div
-          role="tablist"
-          aria-label="Filter tipe produk"
-          className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F0F1F7]"
-        >
-          {[
-            { key: "Semua", label: "Semua", count: stats.totalProduk },
-            { key: "Reguler", label: "Reguler Toko", count: stats.totalReguler },
-            { key: "Konsinyasi", label: "Konsinyasi", count: stats.totalKonsinyasi },
-          ].map((tab) => {
-            const active = tipeFilter === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setLoading(true);
-                  setTipeFilter(tab.key);
-                  setPage(1);
-                }}
-                className={
-                  active
-                    ? "inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-[#4353C9] text-white text-xs sm:text-sm font-semibold transition-colors"
-                    : "inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-[#F5F6FA] text-[#374151] hover:bg-[#E5E7EB] text-xs sm:text-sm font-medium transition-colors"
-                }
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={
-                    active
-                      ? "px-2 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-bold tabular-nums"
-                      : "px-2 py-0.5 rounded-full bg-white text-[#5F637A] text-[11px] font-bold tabular-nums"
-                  }
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Tabel Katalog Master Barang */}
-      <section
-        aria-label="Daftar Katalog Barang"
-        className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden"
-      >
+        {/* Konten Data: Loading / Error / Empty / Tabel */}
         {loading ? (
           <LoadingState message="Memuat katalog master barang..." />
         ) : errorMessage ? (
@@ -448,124 +494,129 @@ export default function BarangManagementClient() {
           />
         ) : (
           <>
-            {/* Desktop Table */}
+            {/* Tabel Desktop */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#EEEEEE] bg-[#FAFAFD] text-xs font-bold text-[#5F637A]">
-                    <th className="py-3.5 px-4">Barcode / Kode</th>
-                    <th className="py-3.5 px-4">Nama Barang</th>
-                    <th className="py-3.5 px-4">Kategori</th>
-                    <th className="py-3.5 px-4">Satuan</th>
-                    <th className="py-3.5 px-4 text-right">H. Beli</th>
-                    <th className="py-3.5 px-4 text-right">H. Jual</th>
-                    <th className="py-3.5 px-4">Stok</th>
-                    <th className="py-3.5 px-4">Tipe</th>
-                    <th className="py-3.5 px-4 text-right">Aksi</th>
+                  <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="py-3 px-4">Barcode</th>
+                    <th className="py-3 px-4">Nama Barang</th>
+                    <th className="py-3 px-4">Kategori</th>
+                    <th className="py-3 px-4">Satuan</th>
+                    <th className="py-3 px-4 text-right">Harga Beli</th>
+                    <th className="py-3 px-4 text-right">Harga Jual</th>
+                    <th className="py-3 px-4 text-right">Stok</th>
+                    <th className="py-3 px-4">Tipe</th>
+                    <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F3F4F8] text-sm">
+                <tbody className="divide-y divide-gray-100 text-sm">
                   {barangs.map((item) => {
                     const expDateLabel = formatShortDate(item.tanggal_kadaluarsa);
+                    const stokColorClass = item.is_stok_habis
+                      ? "text-red-600 font-semibold"
+                      : item.is_stok_menipis
+                      ? "text-amber-700 font-semibold"
+                      : "text-gray-900 font-semibold";
+
                     return (
-                      <tr key={item.id_barang} className="hover:bg-[#FAFAFD]">
-                        <td className="py-3.5 px-4 align-top">
+                      <tr key={item.id_barang} className="hover:bg-gray-50/60 transition-colors">
+                        <td className="py-3 px-4 align-middle whitespace-nowrap">
                           {item.barcode ? (
-                            <span className="font-mono text-xs font-semibold text-[#4353C9] whitespace-nowrap">
-                              {item.barcode}
-                            </span>
+                            <span className="font-mono text-xs text-gray-600">{item.barcode}</span>
                           ) : (
-                            <span className="text-xs text-[#5F637A] whitespace-nowrap">
-                              Tanpa barcode
+                            <span
+                              className="font-mono text-xs text-gray-500"
+                              aria-label="Tanpa barcode"
+                            >
+                              -
                             </span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 align-top">
-                          <p className="font-bold text-[#131523]">{item.nama_barang}</p>
-                          <p className="text-xs text-[#5F637A] mt-0.5">
+                        <td className="py-3 px-4 align-middle">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium text-gray-900">{item.nama_barang}</span>
+                            {expDateLabel ? (
+                              <span
+                                className={
+                                  item.is_expired
+                                    ? "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 border border-red-200/80"
+                                    : item.is_mendekati_kadaluarsa
+                                    ? "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200/80"
+                                    : "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-600"
+                                }
+                              >
+                                {item.is_expired ? "Kadaluarsa" : "Exp"} {expDateLabel}
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="text-xs text-gray-500 mt-0.5">
                             {item.supplier?.nama_supplier || "-"}
                           </p>
-                          {expDateLabel ? (
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                              {item.is_expired ? (
-                                <Badge tone="red">Kadaluarsa: {expDateLabel}</Badge>
-                              ) : item.is_mendekati_kadaluarsa ? (
-                                <Badge tone="amber">Exp segera: {expDateLabel}</Badge>
-                              ) : (
-                                <span className="text-[11px] text-[#5F637A]">
-                                  Exp: {expDateLabel}
-                                </span>
-                              )}
-                            </div>
-                          ) : null}
                         </td>
-                        <td className="py-3.5 px-4 align-top text-[#374151]">
+                        <td className="py-3 px-4 align-middle text-gray-700 whitespace-nowrap">
                           {item.kategori?.nama_kategori || "-"}
                         </td>
-                        <td className="py-3.5 px-4 align-top text-[#374151] whitespace-nowrap">
+                        <td className="py-3 px-4 align-middle text-gray-600 whitespace-nowrap">
                           {item.satuan}
                         </td>
-                        <td className="py-3.5 px-4 align-top text-right text-[#5F637A] tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 align-middle text-right tabular-nums text-gray-600 whitespace-nowrap">
                           {formatRupiah(item.harga_modal)}
                         </td>
-                        <td className="py-3.5 px-4 align-top text-right font-bold text-[#131523] tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 align-middle text-right tabular-nums font-medium text-gray-900 whitespace-nowrap">
                           {formatRupiah(item.harga_jual)}
                         </td>
-                        <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                          <div className="flex flex-col items-start gap-1">
-                            <span
-                              className={`font-bold tabular-nums ${
-                                item.is_stok_habis || item.is_stok_menipis
-                                  ? "text-[#B91C1C]"
-                                  : "text-[#166534]"
-                              }`}
-                            >
-                              {item.stok}
-                            </span>
-                            {item.is_stok_habis ? (
-                              <Badge tone="red">Habis (Min: {item.stok_minimum})</Badge>
-                            ) : item.is_stok_menipis ? (
-                              <Badge tone="red">Stok Menipis (Min: {item.stok_minimum})</Badge>
-                            ) : (
-                              <span className="text-[11px] text-[#5F637A] tabular-nums">
-                                Min: {item.stok_minimum}
-                              </span>
-                            )}
-                          </div>
+                        <td className="py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap">
+                          <span className={stokColorClass}>{item.stok}</span>
+                          <p
+                            className={`text-[11px] mt-0.5 ${
+                              item.is_stok_habis
+                                ? "text-red-600"
+                                : item.is_stok_menipis
+                                ? "text-amber-700"
+                                : "text-gray-500"
+                            }`}
+                          >
+                            {item.is_stok_habis
+                              ? `Habis · Min. ${item.stok_minimum}`
+                              : item.is_stok_menipis
+                              ? `Menipis · Min. ${item.stok_minimum}`
+                              : `Min. ${item.stok_minimum}`}
+                          </p>
                         </td>
-                        <td className="py-3.5 px-4 align-top">
-                          {item.is_konsinyasi ? (
-                            <Badge tone="dark">Konsinyasi</Badge>
-                          ) : (
-                            <Badge tone="green">Toko</Badge>
-                          )}
+                        <td className="py-3 px-4 align-middle">
+                          <TipeBadge isKonsinyasi={item.is_konsinyasi} />
                         </td>
-                        <td className="py-3.5 px-4 align-top">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Button
-                              variant="secondary"
+                        <td className="py-3 px-4 align-middle">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
                               onClick={() => openRestockModal(item)}
-                              className="px-3 text-xs"
+                              className="px-2.5 py-1.5 rounded-md text-xs font-medium text-[#4353C9] hover:bg-[#4353C9]/10 transition-colors whitespace-nowrap"
                             >
-                              Restock
-                            </Button>
-                            <Button
-                              variant="subtle"
+                              + Stok
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => openEditModal(item)}
-                              className="px-3 text-xs"
+                              title="Edit barang"
+                              aria-label={`Edit ${item.nama_barang}`}
+                              className="inline-flex items-center justify-center w-8 h-8 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
                             >
-                              Edit
-                            </Button>
-                            <Button
-                              variant="dangerOutline"
+                              <Pencil className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
                                 setDeleteError("");
                                 setDeleteTarget(item);
                               }}
-                              className="px-3 text-xs"
+                              title="Hapus barang"
+                              aria-label={`Hapus ${item.nama_barang}`}
+                              className="inline-flex items-center justify-center w-8 h-8 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                             >
-                              Hapus
-                            </Button>
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -575,105 +626,115 @@ export default function BarangManagementClient() {
               </table>
             </div>
 
-            {/* Mobile Card List */}
-            <ul className="md:hidden divide-y divide-[#E5E7EB]">
+            {/* Daftar Kartu Mobile */}
+            <ul className="md:hidden divide-y divide-gray-100">
               {barangs.map((item) => {
                 const expDateLabel = formatShortDate(item.tanggal_kadaluarsa);
+                const stokColorClass = item.is_stok_habis
+                  ? "text-red-600 font-semibold"
+                  : item.is_stok_menipis
+                  ? "text-amber-700 font-semibold"
+                  : "text-gray-900 font-semibold";
+
                 return (
-                  <li key={item.id_barang} className="p-4 space-y-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
+                  <li key={item.id_barang} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-bold text-sm text-[#131523]">{item.nama_barang}</p>
-                        <p className="text-xs text-[#5F637A] mt-0.5">
-                          {item.barcode || "Tanpa barcode"} &bull;{" "}
-                          {item.kategori?.nama_kategori || "-"}
+                        <p className="font-medium text-sm text-gray-900">{item.nama_barang}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          <span className="font-mono">{item.barcode || "-"}</span> &middot;{" "}
+                          {item.kategori?.nama_kategori || "-"} &middot;{" "}
+                          {item.supplier?.nama_supplier || "-"}
                         </p>
                       </div>
-                      {item.is_konsinyasi ? (
-                        <Badge tone="dark">Konsinyasi</Badge>
-                      ) : (
-                        <Badge tone="green">Toko</Badge>
-                      )}
+                      <TipeBadge isKonsinyasi={item.is_konsinyasi} />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 rounded-lg bg-[#F8F9FC] border border-[#E5E7EB] p-3 text-xs">
+                    <div className="grid grid-cols-3 gap-2 rounded-lg bg-gray-50 border border-gray-200/70 px-3 py-2 text-xs">
                       <div>
-                        <p className="text-[#5F637A]">H. Beli</p>
-                        <p className="font-semibold text-[#374151] tabular-nums mt-0.5">
+                        <p className="text-gray-500">Harga Beli</p>
+                        <p className="font-medium text-gray-700 tabular-nums mt-0.5">
                           {formatRupiah(item.harga_modal)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[#5F637A]">H. Jual</p>
-                        <p className="font-bold text-[#131523] tabular-nums mt-0.5">
+                        <p className="text-gray-500">Harga Jual</p>
+                        <p className="font-medium text-gray-900 tabular-nums mt-0.5">
                           {formatRupiah(item.harga_jual)}
                         </p>
                       </div>
-                      <div>
-                        <p className="text-[#5F637A]">Stok ({item.satuan})</p>
-                        <p
-                          className={`font-bold tabular-nums mt-0.5 ${
-                            item.is_stok_habis || item.is_stok_menipis
-                              ? "text-[#B91C1C]"
-                              : "text-[#166534]"
-                          }`}
-                        >
-                          {item.stok} (Min {item.stok_minimum})
+                      <div className="text-right">
+                        <p className="text-gray-500">Stok ({item.satuan})</p>
+                        <p className={`tabular-nums mt-0.5 ${stokColorClass}`}>
+                          {item.stok}{" "}
+                          <span className="font-normal text-[11px] text-gray-500">
+                            (Min. {item.stok_minimum})
+                          </span>
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      {item.is_stok_habis ? (
-                        <Badge tone="red">Stok Habis</Badge>
-                      ) : item.is_stok_menipis ? (
-                        <Badge tone="red">Stok Menipis</Badge>
-                      ) : null}
-                      {expDateLabel ? (
-                        item.is_expired ? (
-                          <Badge tone="red">Kadaluarsa: {expDateLabel}</Badge>
-                        ) : item.is_mendekati_kadaluarsa ? (
-                          <Badge tone="amber">Exp segera: {expDateLabel}</Badge>
-                        ) : (
-                          <span className="text-xs text-[#5F637A]">Exp: {expDateLabel}</span>
-                        )
-                      ) : null}
-                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {item.is_stok_habis ? (
+                          <span className="text-xs font-medium text-red-600">Stok Habis</span>
+                        ) : item.is_stok_menipis ? (
+                          <span className="text-xs font-medium text-amber-700">Stok Menipis</span>
+                        ) : null}
+                        {expDateLabel ? (
+                          <span
+                            className={
+                              item.is_expired
+                                ? "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 border border-red-200/80"
+                                : item.is_mendekati_kadaluarsa
+                                ? "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200/80"
+                                : "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-600"
+                            }
+                          >
+                            {item.is_expired ? "Kadaluarsa" : "Exp"} {expDateLabel}
+                          </span>
+                        ) : null}
+                      </div>
 
-                    <div className="grid grid-cols-3 gap-2 pt-1">
-                      <Button
-                        variant="secondary"
-                        onClick={() => openRestockModal(item)}
-                        className="text-xs px-2"
-                      >
-                        Restock
-                      </Button>
-                      <Button
-                        variant="subtle"
-                        onClick={() => openEditModal(item)}
-                        className="text-xs px-2"
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        variant="dangerOutline"
-                        onClick={() => {
-                          setDeleteError("");
-                          setDeleteTarget(item);
-                        }}
-                        className="text-xs px-2"
-                      >
-                        Hapus
-                      </Button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openRestockModal(item)}
+                          className="h-11 px-3 rounded-md text-xs font-medium text-[#4353C9] hover:bg-[#4353C9]/10 transition-colors"
+                        >
+                          + Stok
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          title="Edit barang"
+                          aria-label={`Edit ${item.nama_barang}`}
+                          className="inline-flex items-center justify-center w-11 h-11 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                        >
+                          <Pencil className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError("");
+                            setDeleteTarget(item);
+                          }}
+                          title="Hapus barang"
+                          aria-label={`Hapus ${item.nama_barang}`}
+                          className="inline-flex items-center justify-center w-11 h-11 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                   </li>
                 );
               })}
             </ul>
 
-            {/* Paginasi */}
-            <div className="px-4 py-3.5 border-t border-[#EEEEEE] bg-[#FAFAFD] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-xs font-medium text-[#5F637A] tabular-nums">
+            {/* Footer Paginasi Ringkas */}
+            <div className="px-4 py-3 border-t border-gray-100 bg-gray-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <p className="text-xs text-gray-500 tabular-nums">
                 Menampilkan {showingFrom}-{showingTo} dari {pagination.totalItems} barang
               </p>
 
@@ -685,13 +746,13 @@ export default function BarangManagementClient() {
                     setLoading(true);
                     setPage((prev) => Math.max(1, prev - 1));
                   }}
-                  className="px-3 text-xs"
+                  className="min-h-0 h-11 sm:h-8 px-3 text-xs"
                 >
-                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                  <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Sebelumnya</span>
                 </Button>
-                <span className="text-xs font-semibold text-[#131523] px-2 tabular-nums">
-                  Halaman {pagination.page} / {pagination.totalPages}
+                <span className="text-xs font-medium text-gray-700 px-1.5 tabular-nums">
+                  {pagination.page} / {pagination.totalPages}
                 </span>
                 <Button
                   variant="secondary"
@@ -700,10 +761,10 @@ export default function BarangManagementClient() {
                     setLoading(true);
                     setPage((prev) => Math.min(pagination.totalPages, prev + 1));
                   }}
-                  className="px-3 text-xs"
+                  className="min-h-0 h-11 sm:h-8 px-3 text-xs"
                 >
                   <span>Berikutnya</span>
-                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Button>
               </div>
             </div>
@@ -711,7 +772,7 @@ export default function BarangManagementClient() {
         )}
       </section>
 
-      {/* Modal Tambah / Ubah Master Barang */}
+      {/* Modal Tambah / Edit Barang */}
       <BarangFormModal
         isOpen={formModalOpen}
         sessionKey={formSessionKey}
@@ -726,7 +787,7 @@ export default function BarangManagementClient() {
         }}
       />
 
-      {/* Modal Stok Masuk Cepat */}
+      {/* Modal Stok Masuk */}
       <RestockModal
         isOpen={restockModalOpen}
         sessionKey={restockSessionKey}
@@ -743,24 +804,33 @@ export default function BarangManagementClient() {
       <Modal
         isOpen={Boolean(deleteTarget)}
         onClose={() => !deleting && setDeleteTarget(null)}
-        title="Nonaktifkan Barang dari Katalog"
+        title="Nonaktifkan Barang"
         maxWidth="max-w-[440px]"
+        headerClassName="bg-white border-b border-gray-100 px-6 py-3.5"
+        bodyClassName="px-6 py-4"
+        footerClassName="bg-white border-t border-gray-100 px-6 py-3.5 gap-2.5"
         footer={
           <>
             <Button
               variant="secondary"
               onClick={() => setDeleteTarget(null)}
               disabled={deleting}
+              className="min-h-0 h-11 sm:h-10 px-4"
             >
               Batal
             </Button>
-            <Button variant="danger" onClick={handleConfirmDelete} disabled={deleting}>
+            <Button
+              variant="danger"
+              onClick={handleConfirmDelete}
+              disabled={deleting}
+              className="min-h-0 h-11 sm:h-10 px-4"
+            >
               {deleting ? "Memproses..." : "Ya, Nonaktifkan"}
             </Button>
           </>
         }
       >
-        <div className="space-y-3 text-sm text-[#374151]">
+        <div className="space-y-3 text-sm text-gray-700">
           {deleteError ? (
             <div
               role="alert"
@@ -771,12 +841,11 @@ export default function BarangManagementClient() {
           ) : null}
 
           <p>
-            Apakah Anda yakin ingin menghapus <strong>{deleteTarget?.nama_barang}</strong> dari
+            Apakah Anda yakin ingin menonaktifkan <strong>{deleteTarget?.nama_barang}</strong> dari
             katalog aktif toko?
           </p>
-          <p className="text-xs text-[#5F637A] bg-[#F8F9FC] border border-[#E5E7EB] rounded-lg p-3">
-            Barang yang dinonaktifkan tidak akan muncul di katalog dan kasir, tetapi riwayat
-            transaksi penjualan sebelumnya tetap tersimpan aman di laporan.
+          <p className="text-xs text-gray-500">
+            Riwayat transaksi penjualan sebelumnya tetap tersimpan aman di laporan.
           </p>
         </div>
       </Modal>

@@ -5,6 +5,7 @@ import { AlertCircle, PackagePlus, Search } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
+import { handleIntegerKeyDown, sanitizeIntegerInput } from "@/lib/utils";
 
 const QUICK_QTY_STEPS = [5, 10, 20, 50];
 
@@ -234,12 +235,14 @@ function RestockFormFields({
           id="restock-qty"
           type="text"
           inputMode="numeric"
+          pattern="[0-9]*"
           required
           value={qtyMasuk}
+          onKeyDown={handleIntegerKeyDown}
           onChange={(e) => {
             if (validationError) setValidationError("");
             if (serverError) onClearServerError?.();
-            setQtyMasuk(e.target.value);
+            setQtyMasuk(sanitizeIntegerInput(e.target.value));
           }}
           placeholder="Masukkan jumlah stok masuk"
           className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#FAFAFD] border border-[#E2E6F0] text-sm font-bold tabular-nums text-[#131523] placeholder:font-normal placeholder:text-[#5F637A] focus:bg-white focus:border-[#4353C9]"

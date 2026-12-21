@@ -30,3 +30,38 @@ export function formatDate(date) {
     timeStyle: "short",
   }).format(new Date(date));
 }
+
+const ALLOWED_INTEGER_NAV_KEYS = new Set([
+  "Backspace",
+  "Delete",
+  "Tab",
+  "Escape",
+  "Enter",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+]);
+
+/**
+ * Menghapus karakter non-angka dan merapikan nol di depan (mis. "05" -> "5", "0" tetap "0").
+ */
+export function sanitizeIntegerInput(rawValue) {
+  const digits = String(rawValue ?? "").replace(/\D/g, "");
+  if (digits.length > 1) {
+    return digits.replace(/^0+(?=\d)/, "");
+  }
+  return digits;
+}
+
+/**
+ * Mencegah pengetikan huruf atau simbol pada input angka bulat.
+ */
+export function handleIntegerKeyDown(event) {
+  if (event.ctrlKey || event.metaKey) return;
+  if (ALLOWED_INTEGER_NAV_KEYS.has(event.key)) return;
+  if (!event.altKey && /^\d$/.test(event.key)) return;
+  event.preventDefault();
+}

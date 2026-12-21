@@ -1,10 +1,19 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requirePageAuth } from "@/lib/auth";
+import { listRiwayatShift } from "@/services/shift.service";
 import OwnerShell from "@/components/layout/OwnerShell";
 
 async function DashboardGuard({ children }) {
+  await connection();
   const user = await requirePageAuth(["OWNER"]);
-  return <OwnerShell user={user}>{children}</OwnerShell>;
+  const activeShiftData = await listRiwayatShift({ status: "AKTIF", limit: 10 });
+
+  return (
+    <OwnerShell user={user} initialActiveShifts={activeShiftData.shifts}>
+      {children}
+    </OwnerShell>
+  );
 }
 
 export default function DashboardLayout({ children }) {

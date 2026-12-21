@@ -97,7 +97,7 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#131523]/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#131523]/60 p-4 print:hidden"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCloseRef.current?.();

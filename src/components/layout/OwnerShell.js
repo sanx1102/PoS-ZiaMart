@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Clock,
   LayoutDashboard,
   Menu,
   Package,
+  RefreshCw,
   Store,
   Tags,
   Truck,
   Users,
   X,
 } from "lucide-react";
+import { formatRupiah } from "@/lib/utils";
 import LogoutButton from "./LogoutButton";
 
 const NAV_GROUPS = [
@@ -158,13 +161,46 @@ function SidebarContent({ pathname, user, profileInitial, onNavigate }) {
   );
 }
 
-export default function OwnerShell({ user, children }) {
+function formatJamWib(dateValue) {
+  if (!dateValue) return "-";
+  return (
+    new Intl.DateTimeFormat("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(dateValue)) + " WIB"
+  );
+}
+
+export default function OwnerShell({ user, initialActiveShifts = [], children }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [shiftPopoverOpen, setShiftPopoverOpen] = useState(false);
+  const [refreshedState, setRefreshedState] = useState(null);
+  const [loadingShifts, setLoadingShifts] = useState(false);
   const menuTriggerRef = useRef(null);
   const closeDrawerRef = useRef(null);
+  const shiftTriggerRef = useRef(null);
+  const shiftContainerRef = useRef(null);
   const pageTitle = getPageTitle(pathname);
   const profileInitial = getProfileInitial(user?.nama_lengkap);
+  const activeShifts =
+    refreshedState && refreshedState.pathname === pathname
+      ? refreshedState.shifts
+      : initialActiveShifts;
+
+  const refreshActiveShifts = useCallback(async () => {
+    setLoadingShifts(true);
+    try {
+      const res = await fetch("/api/shift?status=AKTIF&limit=10", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data?.shifts)) {
+        setRefreshedState({ pathname, shifts: data.shifts });
+      }
+    } finally {
+      setLoadingShifts(false);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
@@ -183,6 +219,30 @@ export default function OwnerShell({ user, children }) {
       triggerEl?.focus();
     };
   }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    if (!shiftPopoverOpen) return undefined;
+
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        setShiftPopoverOpen(false);
+        shiftTriggerRef.current?.focus();
+      }
+    }
+
+    function handleMouseDown(e) {
+      if (shiftContainerRef.current && !shiftContainerRef.current.contains(e.target)) {
+        setShiftPopoverOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleMouseDown);
+    };
+  }, [shiftPopoverOpen]);
 
   return (
     <>
@@ -252,7 +312,121 @@ export default function OwnerShell({ user, children }) {
               </h1>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+              <div ref={shiftContainerRef} className="relative">
+                <button
+                  ref={shiftTriggerRef}
+                  type="button"
+                  aria-expanded={shiftPopoverOpen}
+                  aria-controls="owner-shift-popover"
+                  onClick={() => {
+                    const next = !shiftPopoverOpen;
+                    setShiftPopoverOpen(next);
+                    if (next) refreshActiveShifts();
+                  }}
+                  className={
+                    activeShifts.length > 0
+                      ? "inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-3.5 rounded-lg bg-[#E8F5E9] text-[#166534] border border-[#BBF7D0] text-xs font-semibold hover:bg-[#DCFCE7] transition-colors"
+                      : "inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-3.5 rounded-lg bg-[#F3F4F6] text-[#374151] border border-[#D1D5DB] text-xs font-semibold hover:bg-[#E5E7EB] transition-colors"
+                  }
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      activeShifts.length > 0 ? "bg-[#166534]" : "bg-[#6B7280]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="tabular-nums">
+                    {activeShifts.length > 0
+                      ? `${activeShifts.length} Shift Aktif`
+                      : "Shift Tutup"}
+                  </span>
+                </button>
+
+                {shiftPopoverOpen ? (
+                  <div
+                    id="owner-shift-popover"
+                    role="region"
+                    aria-label="Status Shift Kasir Aktif"
+                    className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-[#E5E7EB] shadow-xl p-4 z-40 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EEEEEE]">
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 text-[#4353C9]" aria-hidden="true" />
+                        <p className="text-xs font-bold text-[#131523]">
+                          Shift Kasir Berjalan
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={refreshActiveShifts}
+                        disabled={loadingShifts}
+                        aria-label="Muat ulang status shift"
+                        className="inline-flex items-center justify-center w-11 h-11 rounded-md text-[#5F637A] hover:bg-[#F5F6FA] hover:text-[#131523] disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 ${loadingShifts ? "animate-spin" : ""}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+
+                    {activeShifts.length === 0 ? (
+                      <p className="text-xs text-[#5F637A] py-2">
+                        Belum ada kasir yang sedang membuka shift saat ini.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2 max-h-60 overflow-y-auto">
+                        {activeShifts.map((shift) => (
+                          <li
+                            key={shift.id_shift}
+                            className="p-2.5 rounded-lg bg-[#F8F9FC] border border-gray-200/80 space-y-1 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[#131523] truncate">
+                                {shift.user?.nama_lengkap || "Kasir"}
+                              </span>
+                              <span className="text-[11px] font-semibold text-[#166534] tabular-nums shrink-0">
+                                {formatJamWib(shift.waktu_buka)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 text-[#5F637A] tabular-nums">
+                              <span>Modal awal</span>
+                              <span className="font-semibold text-[#131523]">
+                                {formatRupiah(shift.saldo_awal)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 text-[#5F637A] tabular-nums">
+                              <span>Tunai tercatat</span>
+                              <span className="font-semibold text-[#166534]">
+                                {formatRupiah(shift.total_penjualan_tunai)}
+                              </span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    <div className="pt-2 border-t border-[#EEEEEE] flex items-center justify-between gap-2">
+                      <Link
+                        href="/dashboard/kasir"
+                        onClick={() => setShiftPopoverOpen(false)}
+                        className="inline-flex items-center min-h-[44px] px-1 text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
+                      >
+                        Kelola Akun Kasir
+                      </Link>
+                      <Link
+                        href="/pos"
+                        onClick={() => setShiftPopoverOpen(false)}
+                        className="inline-flex items-center min-h-[44px] px-1 text-xs font-semibold text-[#374151] hover:text-[#131523]"
+                      >
+                        Buka Meja Kasir
+                      </Link>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
               <Link
                 href="/pos"
                 className="hidden sm:inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg bg-[#F0F4FF] text-[#4353C9] border border-[#C7D2FE] text-xs font-semibold hover:bg-[#E0E7FF] transition-colors"

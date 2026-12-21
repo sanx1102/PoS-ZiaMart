@@ -21,8 +21,7 @@ const NAV_GROUPS = [
     label: "MENU UTAMA",
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, ready: true },
-      // TODO: Aktifkan rute Master Barang setelah halaman katalog tersedia.
-      { label: "Master Barang", href: null, icon: Package, ready: false },
+      { label: "Master Barang", href: "/dashboard/barang", icon: Package, ready: true },
       { label: "Kategori Barang", href: "/dashboard/kategori", icon: Tags, ready: true },
       // TODO: Aktifkan rute Laporan setelah halaman laporan tersedia.
       { label: "Laporan", href: null, icon: BarChart3, ready: false },
@@ -38,6 +37,7 @@ const NAV_GROUPS = [
 ];
 
 function getPageTitle(pathname) {
+  if (pathname === "/dashboard/barang") return "Manajemen Data Barang";
   if (pathname === "/dashboard/kategori") return "Data Kategori Barang";
   if (pathname === "/dashboard/supplier") return "Kelola Data Rekanan Supplier";
   if (pathname === "/dashboard/kasir") return "Kelola Data Akun Kasir & User";

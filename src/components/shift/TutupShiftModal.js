@@ -11,11 +11,11 @@ import {
   Printer,
   RefreshCw,
 } from "lucide-react";
+import ShiftRekapPreview from "@/components/shift/ShiftRekapPreview";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import {
-  formatDate,
   formatRupiah,
   handleIntegerKeyDown,
   sanitizeIntegerInput,
@@ -67,6 +67,8 @@ function TutupShiftModalBody({
   user,
   initialRingkasan,
   closedResult,
+  printStatus,
+  printError,
   submitting,
   loggingOut,
   onSubmittingChange,
@@ -81,6 +83,7 @@ function TutupShiftModalBody({
   );
   const [catatan, setCatatan] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [rekapDetail, setRekapDetail] = useState(null);
 
   const applyRingkasanResponse = useCallback(
     (data) => {
@@ -116,6 +119,29 @@ function TutupShiftModalBody({
 
     return () => controller.abort();
   }, [closedResult, applyRingkasanResponse]);
+
+  // Sinkronkan rekap resmi dari endpoint GET /api/shift/[id]/rekap setelah shift ditutup.
+  useEffect(() => {
+    if (!closedResult?.id_shift) return undefined;
+    const controller = new AbortController();
+
+    fetch(`/api/shift/${closedResult.id_shift}/rekap`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.rekap) {
+          setRekapDetail(data.rekap);
+        }
+      })
+      .catch(() => {
+        // Tetap gunakan hasil ringkasan penutupan jika sinkronisasi ulang gagal.
+      });
+
+    return () => controller.abort();
+  }, [closedResult?.id_shift]);
 
   async function handleReloadRingkasan() {
     setLoadingRingkasan(true);
@@ -187,84 +213,41 @@ function TutupShiftModalBody({
   }
 
   if (closedResult) {
-    const closedSelisihInfo = getSelisihStatus(Number(closedResult.selisih ?? 0));
+    const activeRekap = rekapDetail || closedResult;
+    const closedSelisihInfo = getSelisihStatus(Number(activeRekap.selisih ?? 0));
 
     return (
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         <div
           role="status"
-          className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#E8F5E9] border border-[#BBF7D0] text-[#166534] text-xs font-semibold"
+          className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#E8F5E9] border border-[#BBF7D0] text-[#166534] text-xs font-semibold"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Shift kasir berhasil ditutup dan direkap.</span>
+          <span className="flex items-center gap-2 min-w-0">
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Shift kasir berhasil ditutup dan direkap.</span>
+          </span>
+          <Badge tone={closedSelisihInfo.tone}>{closedSelisihInfo.label}</Badge>
         </div>
 
-        <div className="bg-[#F8F9FC] border border-gray-200 rounded-xl p-4 space-y-2.5 text-sm tabular-nums">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-gray-200">
-            <div>
-              <p className="font-bold text-[#131523]">{closedResult.nama_kasir}</p>
-              <p className="text-xs text-[#5F637A]">
-                {formatJamWib(closedResult.waktu_buka)} -{" "}
-                {formatJamWib(closedResult.waktu_tutup)}
-              </p>
-            </div>
-            <Badge tone={closedSelisihInfo.tone}>{closedSelisihInfo.label}</Badge>
+        {printStatus === "error" && printError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 px-3.5 py-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-medium"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{printError}</span>
           </div>
+        ) : printStatus === "triggered" ? (
+          <p
+            role="status"
+            className="px-3.5 py-2 rounded-lg bg-[#F8F9FC] border border-gray-200/80 text-[#5F637A] text-xs"
+          >
+            Perintah cetak rekap shift telah dikirim. Jika perlu mengulang, tekan Cetak Rekap
+            Shift.
+          </p>
+        ) : null}
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[#5F637A]">Modal awal laci</span>
-            <span className="font-medium text-[#131523]">
-              {formatRupiah(closedResult.saldo_awal)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[#5F637A]">
-              Penjualan tunai ({closedResult.jumlah_transaksi_tunai} transaksi)
-            </span>
-            <span className="font-semibold text-[#166534]">
-              + {formatRupiah(closedResult.total_penjualan_tunai)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3 text-xs">
-            <span className="text-[#5F637A]">
-              Non-tunai (QRIS {formatRupiah(closedResult.total_qris)} &bull; Transfer{" "}
-              {formatRupiah(closedResult.total_transfer)})
-            </span>
-            <span className="font-medium text-[#5F637A]">
-              {formatRupiah(closedResult.total_non_tunai)}
-            </span>
-          </div>
-
-          <div className="pt-2 border-t border-gray-200 flex items-center justify-between gap-3">
-            <span className="font-medium text-[#374151]">Kas seharusnya di laci</span>
-            <span className="font-semibold text-[#131523]">
-              {formatRupiah(closedResult.ekspektasi_kas)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-medium text-[#374151]">Uang fisik di laci</span>
-            <span className="font-bold text-[#131523]">
-              {formatRupiah(closedResult.saldo_fisik)}
-            </span>
-          </div>
-          <div className="pt-2 border-t border-gray-200 flex items-center justify-between gap-3">
-            <span className="font-bold text-[#131523]">Selisih kas</span>
-            <span className="font-bold text-[#4353C9]">
-              {closedResult.selisih > 0
-                ? `+${formatRupiah(closedResult.selisih)}`
-                : closedResult.selisih < 0
-                  ? `-${formatRupiah(Math.abs(closedResult.selisih))}`
-                  : "Rp 0"}
-            </span>
-          </div>
-
-          {closedResult.catatan ? (
-            <div className="pt-2 border-t border-gray-200 text-xs text-[#5F637A]">
-              <span className="font-semibold text-[#374151]">Catatan: </span>
-              {closedResult.catatan}
-            </div>
-          ) : null}
-        </div>
+        <ShiftRekapPreview rekap={activeRekap} />
       </div>
     );
   }
@@ -438,12 +421,37 @@ export default function TutupShiftModal({
   const [loggingOut, setLoggingOut] = useState(false);
   const [ready, setReady] = useState(Boolean(initialRingkasan));
   const [closedResult, setClosedResult] = useState(null);
+  const [printStatus, setPrintStatus] = useState("idle");
+  const [printError, setPrintError] = useState("");
+
+  function handlePrintRekap() {
+    if (typeof window === "undefined" || typeof window.print !== "function") {
+      setPrintStatus("error");
+      setPrintError(
+        "Perangkat cetak browser tidak tersedia. Periksa sambungan printer thermal lalu coba lagi."
+      );
+      return;
+    }
+
+    try {
+      setPrintError("");
+      window.print();
+      setPrintStatus("triggered");
+    } catch {
+      setPrintStatus("error");
+      setPrintError(
+        "Printer tidak merespons atau gagal membuka dialog cetak. Periksa sambungan printer lalu coba lagi."
+      );
+    }
+  }
 
   function handleDismiss() {
     if (submitting || loggingOut) return;
     if (closedResult) {
       const result = closedResult;
       setClosedResult(null);
+      setPrintStatus("idle");
+      setPrintError("");
       onShiftClosed?.(result);
     } else {
       onClose?.();
@@ -460,142 +468,75 @@ export default function TutupShiftModal({
     }
   }
 
-  const closedSelisihInfo = closedResult
-    ? getSelisihStatus(Number(closedResult.selisih ?? 0))
-    : null;
-
   return (
-    <>
-      <Modal
-        isOpen={isOpen}
-        onClose={handleDismiss}
-        title={closedResult ? "Ringkasan Penutupan Shift" : "Tutup Kasir"}
-        maxWidth="max-w-[480px]"
-        bodyClassName="p-5 sm:p-6"
-        footer={
-          closedResult ? (
-            <>
-              <Button
-                variant="secondary"
-                onClick={() => window.print()}
-                disabled={loggingOut}
-              >
-                <Printer className="w-4 h-4" aria-hidden="true" />
-                <span>Cetak Rekap</span>
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={handleDismiss}
-                disabled={loggingOut}
-              >
-                Selesai
-              </Button>
-              <Button
-                variant="primary"
-                onClick={handleLogoutAfterClose}
-                disabled={loggingOut}
-              >
-                <LogOut className="w-4 h-4" aria-hidden="true" />
-                <span>{loggingOut ? "Keluar..." : "Logout"}</span>
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                onClick={handleDismiss}
-                disabled={submitting}
-              >
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                form="tutup-shift-form"
-                variant="primary"
-                disabled={submitting || !ready}
-              >
-                {submitting ? "Menyimpan..." : "Tutup Shift"}
-              </Button>
-            </>
-          )
-        }
-      >
-        {isOpen ? (
-          <TutupShiftModalBody
-            user={user}
-            initialRingkasan={initialRingkasan}
-            closedResult={closedResult}
-            submitting={submitting}
-            loggingOut={loggingOut}
-            onSubmittingChange={setSubmitting}
-            onClosed={setClosedResult}
-            onReadyChange={setReady}
-          />
-        ) : null}
-      </Modal>
-
-      {closedResult ? (
-        <div className="print-only-rekap hidden print:block p-4 text-xs text-black font-mono">
-          <div className="text-center border-b border-dashed border-black pb-2 mb-3">
-            <p className="font-bold text-sm">KEDAI ZIA MART</p>
-            <p>REKAP PENUTUPAN SHIFT KASIR</p>
-          </div>
-          <div className="space-y-1">
-            <div className="flex justify-between">
-              <span>Kasir</span>
-              <span>{closedResult.nama_kasir}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Waktu Buka</span>
-              <span>{formatDate(closedResult.waktu_buka)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Waktu Tutup</span>
-              <span>{formatDate(closedResult.waktu_tutup)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Transaksi</span>
-              <span>{closedResult.jumlah_transaksi}</span>
-            </div>
-            <div className="border-t border-dashed border-black my-2" />
-            <div className="flex justify-between">
-              <span>Modal Awal</span>
-              <span>{formatRupiah(closedResult.saldo_awal)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Penjualan Tunai</span>
-              <span>{formatRupiah(closedResult.total_penjualan_tunai)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Non-Tunai (QRIS/TF)</span>
-              <span>{formatRupiah(closedResult.total_non_tunai)}</span>
-            </div>
-            <div className="flex justify-between font-bold">
-              <span>Kas Seharusnya</span>
-              <span>{formatRupiah(closedResult.ekspektasi_kas)}</span>
-            </div>
-            <div className="flex justify-between font-bold">
-              <span>Uang Fisik Laci</span>
-              <span>{formatRupiah(closedResult.saldo_fisik)}</span>
-            </div>
-            <div className="flex justify-between font-bold">
-              <span>Selisih ({closedSelisihInfo?.label})</span>
-              <span>
-                {closedResult.selisih > 0
-                  ? `+${formatRupiah(closedResult.selisih)}`
-                  : closedResult.selisih < 0
-                    ? `-${formatRupiah(Math.abs(closedResult.selisih))}`
-                    : "Rp 0"}
-              </span>
-            </div>
-            {closedResult.catatan ? (
-              <p className="pt-2 border-t border-dashed border-black">
-                Catatan: {closedResult.catatan}
-              </p>
-            ) : null}
-          </div>
-        </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleDismiss}
+      title={closedResult ? "Ringkasan Penutupan Shift" : "Tutup Kasir"}
+      maxWidth={closedResult ? "max-w-lg" : "max-w-[480px]"}
+      bodyClassName="p-5 sm:p-6"
+      footer={
+        closedResult ? (
+          <>
+            <Button
+              variant="secondary"
+              onClick={handlePrintRekap}
+              disabled={loggingOut}
+            >
+              <Printer className="w-4 h-4" aria-hidden="true" />
+              <span>Cetak Rekap Shift</span>
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={handleDismiss}
+              disabled={loggingOut}
+            >
+              Selesai
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleLogoutAfterClose}
+              disabled={loggingOut}
+            >
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              <span>{loggingOut ? "Keluar..." : "Logout"}</span>
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              variant="secondary"
+              onClick={handleDismiss}
+              disabled={submitting}
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              form="tutup-shift-form"
+              variant="primary"
+              disabled={submitting || !ready}
+            >
+              {submitting ? "Menyimpan..." : "Tutup Shift"}
+            </Button>
+          </>
+        )
+      }
+    >
+      {isOpen ? (
+        <TutupShiftModalBody
+          user={user}
+          initialRingkasan={initialRingkasan}
+          closedResult={closedResult}
+          printStatus={printStatus}
+          printError={printError}
+          submitting={submitting}
+          loggingOut={loggingOut}
+          onSubmittingChange={setSubmitting}
+          onClosed={setClosedResult}
+          onReadyChange={setReady}
+        />
       ) : null}
-    </>
+    </Modal>
   );
 }

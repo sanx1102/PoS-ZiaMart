@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Banknote,
   CheckCircle2,
   Landmark,
   Plus,
+  Printer,
   QrCode,
 } from "lucide-react";
+import ReceiptPreview from "@/components/pos/ReceiptPreview";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import {
-  formatDate,
   formatRupiah,
   handleIntegerKeyDown,
   sanitizeIntegerInput,
@@ -52,6 +53,8 @@ function PaymentDialogBody({
   idShift,
   submitting,
   completedTx,
+  printStatus,
+  printError,
   onSubmittingChange,
   onCompleted,
   onCanSubmitChange,
@@ -146,47 +149,37 @@ function PaymentDialogBody({
 
   if (completedTx) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         <div
           role="status"
-          className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#E8F5E9] border border-[#BBF7D0] text-[#166534] text-xs font-semibold"
+          className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#E8F5E9] border border-[#BBF7D0] text-[#166534] text-xs font-semibold"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Transaksi berhasil disimpan dan stok telah diperbarui.</span>
+          <span className="flex items-center gap-2 min-w-0">
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Transaksi berhasil disimpan dan stok telah diperbarui.</span>
+          </span>
+          <span className="font-mono shrink-0">{completedTx.no_faktur}</span>
         </div>
 
-        <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-4 space-y-2.5 text-sm tabular-nums">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-gray-200/80">
-            <span className="text-xs font-medium text-gray-500">Nomor Faktur</span>
-            <span className="font-mono font-bold text-[#4353C9]">{completedTx.no_faktur}</span>
+        {printStatus === "error" && printError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 px-3.5 py-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-medium"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{printError}</span>
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
-            <span>Waktu Transaksi</span>
-            <span>{formatDate(completedTx.tanggal_transaksi)}</span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-gray-600">Metode Bayar</span>
-            <Badge tone="indigo">{completedTx.metode_pembayaran}</Badge>
-          </div>
-          <div className="pt-2 border-t border-gray-200/80 flex items-center justify-between gap-2">
-            <span className="text-gray-600">Total Tagihan</span>
-            <span className="font-semibold text-gray-900">
-              {formatRupiah(completedTx.total_harga)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-gray-600">Dibayar</span>
-            <span className="font-medium text-gray-900">
-              {formatRupiah(completedTx.total_bayar)}
-            </span>
-          </div>
-          <div className="pt-2 border-t border-gray-200/80 flex items-center justify-between gap-2">
-            <span className="font-bold text-gray-900">Kembalian</span>
-            <span className="text-lg font-bold text-[#166534]">
-              {formatRupiah(completedTx.kembalian)}
-            </span>
-          </div>
-        </div>
+        ) : printStatus === "triggered" ? (
+          <p
+            role="status"
+            className="px-3.5 py-2 rounded-lg bg-[#F8F9FC] border border-gray-200/80 text-[#5F637A] text-xs"
+          >
+            Perintah cetak struk telah dikirim. Jika printer terlepas, kertas habis, atau cetak
+            dibatalkan, periksa sambungan printer lalu tekan Cetak Ulang Struk.
+          </p>
+        ) : null}
+
+        <ReceiptPreview transaksi={completedTx} />
       </div>
     );
   }
@@ -315,8 +308,8 @@ function PaymentDialogBody({
                     aria-pressed={isSelected}
                     className={
                       isSelected
-                        ? "h-9 px-2 rounded-lg bg-[#4353C9] text-white border border-[#4353C9] text-xs font-medium tabular-nums transition-colors"
-                        : "h-9 px-2 rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 text-xs font-medium tabular-nums transition-colors"
+                        ? "min-h-[40px] px-2 rounded-lg bg-[#4353C9] text-white border border-[#4353C9] text-xs font-medium tabular-nums transition-colors"
+                        : "min-h-[40px] px-2 rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 text-xs font-medium tabular-nums transition-colors"
                     }
                   >
                     {label}
@@ -386,12 +379,52 @@ export default function PaymentDialog({
   const [submitting, setSubmitting] = useState(false);
   const [canSubmit, setCanSubmit] = useState(false);
   const [completedTx, setCompletedTx] = useState(null);
+  const [printStatus, setPrintStatus] = useState("idle");
+  const [printError, setPrintError] = useState("");
+  const autoPrintedTxIdRef = useRef(null);
+
+  const triggerThermalPrint = useCallback(() => {
+    if (typeof window === "undefined" || typeof window.print !== "function") {
+      setPrintStatus("error");
+      setPrintError(
+        "Perangkat cetak browser tidak tersedia. Periksa sambungan printer thermal lalu coba cetak ulang."
+      );
+      return;
+    }
+
+    try {
+      setPrintError("");
+      window.print();
+      setPrintStatus("triggered");
+    } catch {
+      setPrintStatus("error");
+      setPrintError(
+        "Printer tidak merespons atau gagal membuka dialog cetak. Periksa kabel USB dan kertas thermal, lalu tekan Cetak Ulang Struk."
+      );
+    }
+  }, []);
+
+  // SKPL-NF-03: picu cetak otomatis <= 2 detik setelah portal struk terpasang.
+  useEffect(() => {
+    if (!isOpen || !completedTx?.id_transaksi) return undefined;
+    if (autoPrintedTxIdRef.current === completedTx.id_transaksi) return undefined;
+
+    autoPrintedTxIdRef.current = completedTx.id_transaksi;
+    const timer = window.setTimeout(() => {
+      triggerThermalPrint();
+    }, 180);
+
+    return () => window.clearTimeout(timer);
+  }, [isOpen, completedTx, triggerThermalPrint]);
 
   function handleDismiss() {
     if (submitting) return;
     if (completedTx) {
       const savedTx = completedTx;
       setCompletedTx(null);
+      setPrintStatus("idle");
+      setPrintError("");
+      autoPrintedTxIdRef.current = null;
       onTransactionSuccess?.(savedTx);
       onClose?.();
     } else {
@@ -410,21 +443,30 @@ export default function PaymentDialog({
       footerClassName="bg-white border-t border-gray-100 px-6 py-3.5 gap-2.5"
       footer={
         completedTx ? (
-          <Button
-            variant="primary"
-            onClick={handleDismiss}
-            className="min-h-0 h-10 px-5 w-full sm:w-auto"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Transaksi Baru</span>
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              onClick={triggerThermalPrint}
+              className="w-full sm:w-auto"
+            >
+              <Printer className="w-4 h-4" aria-hidden="true" />
+              <span>Cetak Ulang Struk</span>
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleDismiss}
+              className="w-full sm:w-auto"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Transaksi Baru</span>
+            </Button>
+          </>
         ) : (
           <>
             <Button
               variant="secondary"
               onClick={handleDismiss}
               disabled={submitting}
-              className="min-h-0 h-10 px-4"
             >
               Batal
             </Button>
@@ -433,7 +475,6 @@ export default function PaymentDialog({
               form="payment-checkout-form"
               variant="primary"
               disabled={submitting || !canSubmit}
-              className="min-h-0 h-10 px-5"
             >
               {submitting ? "Memproses..." : "Proses Transaksi"}
             </Button>
@@ -449,6 +490,8 @@ export default function PaymentDialog({
           idShift={idShift}
           submitting={submitting}
           completedTx={completedTx}
+          printStatus={printStatus}
+          printError={printError}
           onSubmittingChange={setSubmitting}
           onCompleted={setCompletedTx}
           onCanSubmitChange={setCanSubmit}

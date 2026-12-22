@@ -121,7 +121,7 @@ async function generateNextNoFaktur(tx, retryOffset = 0) {
 function serializeTransaksi(row, { includeHargaModal = false } = {}) {
   if (!row) return null;
 
-  return {
+  const serialized = {
     id_transaksi: row.id_transaksi,
     no_faktur: row.no_faktur,
     id_user: row.id_user,
@@ -138,6 +138,8 @@ function serializeTransaksi(row, { includeHargaModal = false } = {}) {
           const serializedDetail = {
             id_detail: detail.id_detail,
             id_barang: detail.id_barang,
+            nama_barang: detail.barang?.nama_barang || "Produk",
+            satuan: detail.barang?.satuan || "Pcs",
             jumlah: detail.jumlah,
             harga_satuan: decimalToSafeNumber(detail.harga_satuan),
             subtotal: decimalToSafeNumber(detail.subtotal),
@@ -151,6 +153,18 @@ function serializeTransaksi(row, { includeHargaModal = false } = {}) {
         })
       : [],
   };
+
+  if (row.shift) {
+    serialized.shift = {
+      id_shift: row.shift.id_shift,
+      id_user: row.shift.id_user,
+      waktu_buka: row.shift.waktu_buka ? row.shift.waktu_buka.toISOString() : null,
+      waktu_tutup: row.shift.waktu_tutup ? row.shift.waktu_tutup.toISOString() : null,
+      status: row.shift.status,
+    };
+  }
+
+  return serialized;
 }
 
 export async function prosesTransaksi(
@@ -434,4 +448,62 @@ export async function listTransaksi({
       totalNominal: decimalToSafeNumber(agg._sum.total_harga ?? 0),
     },
   };
+}
+
+export async function getTransaksiDetail({ idTransaksi, user } = {}) {
+  const parsedId = parsePositiveIntId(idTransaksi, "ID transaksi");
+  const includeHargaModal = user?.role === "OWNER";
+
+  const row = await prisma.transaksi.findUnique({
+    where: { id_transaksi: parsedId },
+    include: {
+      user: {
+        select: {
+          id_user: true,
+          nama_lengkap: true,
+          username: true,
+          role: true,
+        },
+      },
+      shift: {
+        select: {
+          id_shift: true,
+          id_user: true,
+          waktu_buka: true,
+          waktu_tutup: true,
+          status: true,
+        },
+      },
+      detail_transaksis: {
+        orderBy: { id_detail: "asc" },
+        include: {
+          barang: {
+            select: {
+              id_barang: true,
+              nama_barang: true,
+              barcode: true,
+              satuan: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!row) {
+    throw new ServiceError("Transaksi tidak ditemukan.", 404);
+  }
+
+  if (user?.role !== "OWNER") {
+    const isOwnerOfTransaksi =
+      row.id_user === user?.id_user || row.shift?.id_user === user?.id_user;
+    if (!isOwnerOfTransaksi) {
+      throw new ServiceError(
+        "Anda tidak memiliki hak akses untuk melihat detail transaksi ini.",
+        403
+      );
+    }
+  }
+
+  return serializeTransaksi(row, { includeHargaModal });
 }

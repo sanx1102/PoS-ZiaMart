@@ -67,3 +67,44 @@
     scroll-behavior: auto !important;
   }
 }
+
+@page {
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body:has(> .thermal-print-sheet) > *:not(.thermal-print-sheet) {
+    display: none !important;
+  }
+
+  .thermal-print-sheet {
+    display: block !important;
+    position: static !important;
+    width: 58mm !important;
+    max-width: 58mm !important;
+    margin: 0 !important;
+    padding: 2.5mm 3mm !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .thermal-print-sheet[data-paper="80mm"] {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    padding: 3mm 4mm !important;
+  }
+}

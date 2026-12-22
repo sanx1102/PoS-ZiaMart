@@ -397,3 +397,75 @@ export async function listRiwayatShift({ status = "ALL", limit = 25 } = {}) {
     },
   };
 }
+
+export async function getRekapShiftById({ idShift, user } = {}) {
+  const parsedShiftId = parsePositiveIntId(idShift, "ID shift");
+
+  const shift = await prisma.shift.findUnique({
+    where: { id_shift: parsedShiftId },
+    include: {
+      user: {
+        select: {
+          id_user: true,
+          nama_lengkap: true,
+          username: true,
+          role: true,
+        },
+      },
+    },
+  });
+
+  if (!shift) {
+    throw new ServiceError("Data shift tidak ditemukan.", 404);
+  }
+
+  if (user?.role !== "OWNER" && shift.id_user !== user?.id_user) {
+    throw new ServiceError(
+      "Anda tidak memiliki hak akses untuk melihat rekap shift ini.",
+      403
+    );
+  }
+
+  const breakdown = await computeShiftSalesBreakdown(prisma, shift.id_shift);
+  const saldoAwalDec = new Prisma.Decimal(shift.saldo_awal ?? 0);
+  const ekspektasiKasDec = saldoAwalDec.plus(breakdown.totalTunaiDec);
+  const saldoFisikDec =
+    shift.saldo_fisik !== null ? new Prisma.Decimal(shift.saldo_fisik) : null;
+  const selisihDec =
+    saldoFisikDec !== null
+      ? shift.selisih !== null
+        ? new Prisma.Decimal(shift.selisih)
+        : saldoFisikDec.minus(ekspektasiKasDec)
+      : null;
+
+  return {
+    shift: {
+      ...serializeShiftRecord(shift),
+      total_penjualan_tunai: decimalToSafeNumber(breakdown.totalTunaiDec),
+      ekspektasi_kas: decimalToSafeNumber(ekspektasiKasDec),
+    },
+    rekap: {
+      id_shift: shift.id_shift,
+      id_user: shift.id_user,
+      nama_kasir: shift.user?.nama_lengkap || "-",
+      username_kasir: shift.user?.username || "-",
+      status: shift.status,
+      waktu_buka: shift.waktu_buka,
+      waktu_tutup: shift.waktu_tutup,
+      saldo_awal: decimalToSafeNumber(saldoAwalDec),
+      total_penjualan_tunai: decimalToSafeNumber(breakdown.totalTunaiDec),
+      total_qris: decimalToSafeNumber(breakdown.totalQrisDec),
+      total_transfer: decimalToSafeNumber(breakdown.totalTransferDec),
+      total_non_tunai: decimalToSafeNumber(breakdown.totalNonTunaiDec),
+      total_penjualan: decimalToSafeNumber(breakdown.totalPenjualanDec),
+      jumlah_transaksi: breakdown.jumlahTransaksi,
+      jumlah_transaksi_tunai: breakdown.jumlahTransaksiTunai,
+      jumlah_transaksi_non_tunai: breakdown.jumlahTransaksiNonTunai,
+      ekspektasi_kas: decimalToSafeNumber(ekspektasiKasDec),
+      saldo_fisik: saldoFisikDec !== null ? decimalToSafeNumber(saldoFisikDec) : null,
+      selisih: selisihDec !== null ? decimalToSafeNumber(selisihDec) : null,
+      status_selisih: selisihDec !== null ? resolveStatusSelisih(selisihDec) : null,
+      catatan: shift.catatan ?? null,
+    },
+  };
+}

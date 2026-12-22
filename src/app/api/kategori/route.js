@@ -3,7 +3,7 @@ import { handleApiError } from "@/lib/service-error";
 import { createKategori, listKategori } from "@/services/kategori.service";
 
 export async function GET(request) {
-  const { errorResponse } = await requireApiAuth(["OWNER"]);
+  const { errorResponse } = await requireApiAuth(["OWNER", "KASIR"]);
   if (errorResponse) return errorResponse;
 
   try {

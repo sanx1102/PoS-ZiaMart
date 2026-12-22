@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { requirePageAuth } from "@/lib/auth";
+import { listBarang } from "@/services/barang.service";
+import { listKategori } from "@/services/kategori.service";
 import { getRingkasanShiftAktif } from "@/services/shift.service";
 import PosWorkspaceClient from "@/components/pos/PosWorkspaceClient";
 
@@ -11,9 +13,20 @@ export const metadata = {
 async function PosContent() {
   await connection();
   const user = await requirePageAuth(["KASIR", "OWNER"]);
-  const initialShiftData = await getRingkasanShiftAktif(user.id_user);
+  const [initialShiftData, initialBarangData, initialKategoriData] = await Promise.all([
+    getRingkasanShiftAktif(user.id_user),
+    listBarang({ limit: 100, includeHargaModal: user.role === "OWNER" }),
+    listKategori(),
+  ]);
 
-  return <PosWorkspaceClient user={user} initialShiftData={initialShiftData} />;
+  return (
+    <PosWorkspaceClient
+      user={user}
+      initialShiftData={initialShiftData}
+      initialBarangs={initialBarangData.barangs}
+      initialKategoris={initialKategoriData.kategoris}
+    />
+  );
 }
 
 export default function PosPage() {

@@ -565,3 +565,27 @@ export async function softDeleteBarang(idBarang) {
     nama_barang: existing.nama_barang,
   };
 }
+
+export async function scanBarangByBarcode(rawCode, { includeHargaModal = false } = {}) {
+  const code = typeof rawCode === "string" ? rawCode.trim() : "";
+  if (!code) {
+    throw new ServiceError("Kode barcode wajib diisi untuk pemindaian.", 400);
+  }
+  if (code.length > 100) {
+    throw new ServiceError("Kode barcode maksimal 100 karakter.", 400);
+  }
+
+  const row = await prisma.barang.findFirst({
+    where: {
+      barcode: code,
+      is_active: true,
+    },
+    include: BARANG_INCLUDE,
+  });
+
+  if (!row) {
+    throw new ServiceError(`Barang dengan barcode "${code}" tidak ditemukan.`, 404);
+  }
+
+  return formatBarangRow(row, { includeHargaModal });
+}

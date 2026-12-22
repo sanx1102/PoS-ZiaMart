@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Pencil,
@@ -13,6 +12,7 @@ import {
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import FloatingToast from "@/components/ui/FloatingToast";
 import Modal from "@/components/ui/Modal";
 import BarangFormModal from "./BarangFormModal";
 import RestockModal from "./RestockModal";
@@ -47,39 +47,6 @@ function formatShortDate(isoDate) {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(isoDate));
-}
-
-function FloatingToast({ message, onDismiss }) {
-  useEffect(() => {
-    if (!message) return undefined;
-    const timer = setTimeout(() => {
-      onDismiss?.();
-    }, 3500);
-    return () => clearTimeout(timer);
-  }, [message, onDismiss]);
-
-  if (!message) return null;
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed top-4 right-4 z-50 max-w-sm w-[calc(100vw-2rem)] sm:w-auto bg-white border border-gray-200 rounded-xl shadow-lg px-4 py-3 flex items-center justify-between gap-3"
-    >
-      <span className="flex items-center gap-2.5 min-w-0 text-sm font-medium text-gray-900">
-        <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0" aria-hidden="true" />
-        <span className="break-words">{message}</span>
-      </span>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="Tutup pemberitahuan"
-        className="inline-flex items-center justify-center w-11 h-11 sm:w-7 sm:h-7 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 shrink-0 transition-colors"
-      >
-        <X className="w-4 h-4" aria-hidden="true" />
-      </button>
-    </div>
-  );
 }
 
 function TipeBadge({ isKonsinyasi }) {

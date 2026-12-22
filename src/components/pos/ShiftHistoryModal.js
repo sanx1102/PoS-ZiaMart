@@ -40,8 +40,8 @@ function ShiftHistoryBody({ idShift }) {
 
   if (loading) {
     return (
-      <div className="py-10 text-center text-sm text-[#5F637A]">
-        Memuat riwayat transaksi shift berjalan...
+      <div className="py-10 text-center text-sm text-gray-500">
+        Memuat riwayat transaksi shift...
       </div>
     );
   }
@@ -50,7 +50,7 @@ function ShiftHistoryBody({ idShift }) {
     return (
       <div
         role="alert"
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-sm"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-red-50 border border-red-200 text-[#B91C1C] text-sm"
       >
         <span className="flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -62,8 +62,9 @@ function ShiftHistoryBody({ idShift }) {
             setLoading(true);
             setReloadNonce((n) => n + 1);
           }}
+          className="min-h-0 h-9 px-3"
         >
-          <RefreshCw className="w-4 h-4" aria-hidden="true" />
+          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Muat Ulang</span>
         </Button>
       </div>
@@ -73,15 +74,13 @@ function ShiftHistoryBody({ idShift }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 tabular-nums">
-        <div className="rounded-xl bg-[#F8F9FC] border border-gray-200 px-4 py-3">
-          <p className="text-xs text-[#5F637A]">Total Transaksi</p>
-          <p className="text-lg font-bold text-[#131523] mt-0.5">
-            {summary.totalTransaksi}
-          </p>
+        <div className="rounded-xl bg-gray-50/70 border border-gray-200/80 px-4 py-3">
+          <p className="text-xs text-gray-500">Total Transaksi</p>
+          <p className="text-lg font-bold text-gray-900 mt-0.5">{summary.totalTransaksi}</p>
         </div>
-        <div className="rounded-xl bg-[#F0F4FF] border border-[#C7D2FE] px-4 py-3">
-          <p className="text-xs text-[#4353C9]">Total Penjualan Shift</p>
-          <p className="text-lg font-bold text-[#4353C9] mt-0.5">
+        <div className="rounded-xl bg-gray-50/70 border border-gray-200/80 px-4 py-3">
+          <p className="text-xs text-gray-500">Total Penjualan Shift</p>
+          <p className="text-lg font-bold text-gray-900 mt-0.5">
             {formatRupiah(summary.totalNominal)}
           </p>
         </div>
@@ -89,16 +88,16 @@ function ShiftHistoryBody({ idShift }) {
 
       {transaksis.length === 0 ? (
         <div className="py-10 text-center space-y-2 rounded-xl border border-dashed border-gray-200">
-          <Receipt className="w-8 h-8 text-[#5F637A] mx-auto" aria-hidden="true" />
-          <p className="text-sm font-semibold text-[#131523]">
+          <Receipt className="w-7 h-7 text-gray-400 mx-auto" aria-hidden="true" />
+          <p className="text-sm font-semibold text-gray-900">
             Belum ada transaksi pada shift ini
           </p>
-          <p className="text-xs text-[#5F637A]">
-            Transaksi yang selesai diproses akan tercatat di daftar ini.
+          <p className="text-xs text-gray-500">
+            Transaksi yang selesai diproses akan tampil di daftar ini.
           </p>
         </div>
       ) : (
-        <ul className="space-y-2.5 max-h-[52vh] overflow-y-auto pr-1">
+        <ul className="divide-y divide-gray-100 border border-gray-200/80 rounded-xl max-h-[50vh] overflow-y-auto">
           {transaksis.map((tx) => {
             const totalItem = tx.detail_transaksis.reduce(
               (sum, detail) => sum + detail.jumlah,
@@ -109,13 +108,10 @@ function ShiftHistoryBody({ idShift }) {
               .join(", ");
 
             return (
-              <li
-                key={tx.id_transaksi}
-                className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-1.5"
-              >
+              <li key={tx.id_transaksi} className="p-3.5 space-y-1 bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono text-xs font-bold text-[#4353C9]">
+                    <span className="font-mono text-xs font-semibold text-[#4353C9]">
                       {tx.no_faktur}
                     </span>
                     <Badge
@@ -130,20 +126,18 @@ function ShiftHistoryBody({ idShift }) {
                       {tx.metode_pembayaran}
                     </Badge>
                   </div>
-                  <span className="text-sm font-bold text-[#131523] tabular-nums">
+                  <span className="text-sm font-semibold text-gray-900 tabular-nums">
                     {formatRupiah(tx.total_harga)}
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5F637A]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
                   <span>{formatDate(tx.tanggal_transaksi)}</span>
                   <span className="tabular-nums">{totalItem} item</span>
                 </div>
 
                 {itemSummary ? (
-                  <p className="text-xs text-[#374151] line-clamp-2 pt-1 border-t border-gray-100">
-                    {itemSummary}
-                  </p>
+                  <p className="text-xs text-gray-600 line-clamp-2 pt-1">{itemSummary}</p>
                 ) : null}
               </li>
             );
@@ -159,11 +153,13 @@ export default function ShiftHistoryModal({ isOpen, onClose, idShift }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Riwayat Transaksi Shift"
+      title="Riwayat Shift"
       maxWidth="max-w-2xl"
-      bodyClassName="p-5 sm:p-6"
+      headerClassName="bg-white border-b border-gray-100 px-6 py-3.5"
+      bodyClassName="px-6 py-4"
+      footerClassName="bg-white border-t border-gray-100 px-6 py-3.5"
       footer={
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="secondary" onClick={onClose} className="min-h-0 h-10 px-4">
           Tutup
         </Button>
       }

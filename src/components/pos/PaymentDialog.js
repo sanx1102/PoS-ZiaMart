@@ -20,9 +20,9 @@ import {
 } from "@/lib/utils";
 
 const PAYMENT_METHODS = [
-  { id: "Tunai", label: "Tunai", shortcut: "F1", badge: "CASH", Icon: Banknote },
-  { id: "QRIS", label: "QRIS", shortcut: "F2", badge: "QR", Icon: QrCode },
-  { id: "Transfer", label: "Transfer", shortcut: "F3", badge: "BANK", Icon: Landmark },
+  { id: "Tunai", label: "Tunai", shortcut: "F1", Icon: Banknote },
+  { id: "QRIS", label: "QRIS", shortcut: "F2", Icon: QrCode },
+  { id: "Transfer", label: "Transfer", shortcut: "F3", Icon: Landmark },
 ];
 
 function buildQuickCashOptions(totalHarga) {
@@ -149,39 +149,39 @@ function PaymentDialogBody({
       <div className="space-y-4">
         <div
           role="status"
-          className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#E8F5E9] border border-[#BBF7D0] text-[#166534] text-sm font-semibold"
+          className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#E8F5E9] border border-[#BBF7D0] text-[#166534] text-xs font-semibold"
         >
-          <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Transaksi berhasil disimpan dan stok telah diperbarui.</span>
         </div>
 
-        <div className="bg-[#F8F9FC] border border-gray-200 rounded-xl p-4 space-y-2.5 text-sm tabular-nums">
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-200">
-            <span className="text-xs font-medium text-[#5F637A]">Nomor Faktur</span>
+        <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-4 space-y-2.5 text-sm tabular-nums">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-gray-200/80">
+            <span className="text-xs font-medium text-gray-500">Nomor Faktur</span>
             <span className="font-mono font-bold text-[#4353C9]">{completedTx.no_faktur}</span>
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs text-[#5F637A]">
+          <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
             <span>Waktu Transaksi</span>
             <span>{formatDate(completedTx.tanggal_transaksi)}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[#5F637A]">Metode Bayar</span>
+            <span className="text-gray-600">Metode Bayar</span>
             <Badge tone="indigo">{completedTx.metode_pembayaran}</Badge>
           </div>
-          <div className="pt-2 border-t border-gray-200 flex items-center justify-between gap-2">
-            <span className="text-[#5F637A]">Total Tagihan</span>
-            <span className="font-bold text-[#131523]">
+          <div className="pt-2 border-t border-gray-200/80 flex items-center justify-between gap-2">
+            <span className="text-gray-600">Total Tagihan</span>
+            <span className="font-semibold text-gray-900">
               {formatRupiah(completedTx.total_harga)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[#5F637A]">Dibayar</span>
-            <span className="font-semibold text-[#131523]">
+            <span className="text-gray-600">Dibayar</span>
+            <span className="font-medium text-gray-900">
               {formatRupiah(completedTx.total_bayar)}
             </span>
           </div>
-          <div className="pt-2 border-t border-gray-200 flex items-center justify-between gap-2">
-            <span className="font-bold text-[#131523]">Kembalian</span>
+          <div className="pt-2 border-t border-gray-200/80 flex items-center justify-between gap-2">
+            <span className="font-bold text-gray-900">Kembalian</span>
             <span className="text-lg font-bold text-[#166534]">
               {formatRupiah(completedTx.kembalian)}
             </span>
@@ -196,22 +196,22 @@ function PaymentDialogBody({
 
   return (
     <form id="payment-checkout-form" onSubmit={handleSubmit} noValidate className="space-y-4">
-      <div className="bg-[#F0F4FF] border border-[#C7D2FE] rounded-xl px-4 py-3.5 flex items-center justify-between gap-3">
+      <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-[#5F637A]">Total Tagihan Belanja</p>
-          <p className="text-2xl font-bold text-[#4353C9] tabular-nums mt-0.5">
+          <p className="text-xs font-medium text-gray-500">Total Tagihan</p>
+          <p className="text-2xl font-bold text-gray-900 tabular-nums mt-0.5">
             {formatRupiah(totalHarga)}
           </p>
         </div>
-        <Badge tone="indigo" className="px-3 py-1.5 text-xs font-bold tabular-nums">
-          {totalQty} Item
-        </Badge>
+        <span className="text-xs font-medium bg-white border border-gray-200 text-gray-700 px-2.5 py-1 rounded-full tabular-nums">
+          {totalQty} item
+        </span>
       </div>
 
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2 px-3.5 py-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-medium"
+          className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-50 border border-red-200 text-[#B91C1C] text-xs font-medium"
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{errorMessage}</span>
@@ -219,8 +219,8 @@ function PaymentDialogBody({
       ) : null}
 
       <div>
-        <p className="text-xs font-semibold text-gray-700 mb-2">Pilih Metode Pembayaran</p>
-        <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Metode pembayaran">
+        <p className="text-xs font-medium text-gray-700 mb-2">Metode Pembayaran</p>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Metode pembayaran">
           {PAYMENT_METHODS.map((item) => {
             const Icon = item.Icon;
             const active = metode === item.id;
@@ -236,25 +236,23 @@ function PaymentDialogBody({
                 }}
                 className={
                   active
-                    ? "min-h-[64px] px-2.5 py-2 rounded-xl bg-[#4353C9] text-white border border-[#4353C9] flex flex-col items-center justify-center gap-1 transition-colors"
-                    : "min-h-[64px] px-2.5 py-2 rounded-xl bg-[#F8F9FC] text-[#374151] border border-gray-200 hover:bg-[#F0F4FF] hover:border-[#C7D2FE] flex flex-col items-center justify-center gap-1 transition-colors"
+                    ? "h-14 px-2.5 rounded-lg bg-[#4353C9] text-white border border-[#4353C9] flex flex-col items-center justify-center gap-1 transition-colors"
+                    : "h-14 px-2.5 rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 flex flex-col items-center justify-center gap-1 transition-colors"
                 }
               >
                 <div className="flex items-center gap-1.5">
                   <Icon
-                    className={`w-4 h-4 ${active ? "text-white" : "text-[#4353C9]"}`}
+                    className={`w-3.5 h-3.5 ${active ? "text-white" : "text-gray-500"}`}
                     aria-hidden="true"
                   />
-                  <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      active ? "bg-white/20 text-white" : "bg-[#E0E7FF] text-[#4353C9]"
-                    }`}
-                  >
-                    {item.shortcut}
-                  </span>
+                  <span className="text-xs font-semibold">{item.label}</span>
                 </div>
-                <span className="text-xs font-bold">
-                  {item.label}
+                <span
+                  className={`text-[10px] font-medium ${
+                    active ? "text-white/85" : "text-gray-500"
+                  }`}
+                >
+                  {item.shortcut}
                 </span>
               </button>
             );
@@ -267,7 +265,7 @@ function PaymentDialogBody({
           <div>
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <label htmlFor="payment-uang-diterima" className="text-xs font-medium text-gray-700">
-                Uang Diterima Pelanggan *
+                Uang Diterima *
               </label>
               <span className="text-xs font-semibold text-[#4353C9] tabular-nums">
                 {parsedUang !== null ? formatRupiah(parsedUang) : "Rp 0"}
@@ -275,7 +273,7 @@ function PaymentDialogBody({
             </div>
             <div className="relative">
               <span
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#5F637A] pointer-events-none select-none"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-500 pointer-events-none select-none"
                 aria-hidden="true"
               >
                 Rp
@@ -294,7 +292,7 @@ function PaymentDialogBody({
                   setUangDiterima(sanitizeIntegerInput(e.target.value));
                 }}
                 placeholder="0"
-                className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-white border border-gray-200 text-base font-bold text-[#131523] tabular-nums placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15"
+                className="w-full h-10 pl-9 pr-3 rounded-lg bg-white border border-gray-200 text-sm font-semibold text-gray-900 tabular-nums placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15"
               />
             </div>
 
@@ -317,8 +315,8 @@ function PaymentDialogBody({
                     aria-pressed={isSelected}
                     className={
                       isSelected
-                        ? "min-h-[44px] px-2 rounded-lg bg-[#4353C9] text-white border border-[#4353C9] text-xs font-semibold tabular-nums transition-colors"
-                        : "min-h-[44px] px-2 rounded-lg bg-[#F0F4FF] text-[#4353C9] border border-[#C7D2FE] hover:bg-[#E0E7FF] text-xs font-semibold tabular-nums transition-colors"
+                        ? "h-9 px-2 rounded-lg bg-[#4353C9] text-white border border-[#4353C9] text-xs font-medium tabular-nums transition-colors"
+                        : "h-9 px-2 rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 text-xs font-medium tabular-nums transition-colors"
                     }
                   >
                     {label}
@@ -329,20 +327,18 @@ function PaymentDialogBody({
           </div>
 
           {kembalian === null ? (
-            <div className="px-4 py-3 rounded-xl bg-[#F8F9FC] border border-gray-200 text-xs text-[#5F637A]">
-              Masukkan nominal uang tunai yang diserahkan pelanggan atau pilih pecahan cepat.
+            <div className="px-3.5 py-2.5 rounded-lg bg-gray-50/70 border border-gray-200/80 text-xs text-gray-500">
+              Masukkan nominal uang diterima atau pilih pecahan cepat.
             </div>
           ) : kembalian >= 0 ? (
             <div
               role="status"
               aria-live="polite"
-              className="px-4 py-3 rounded-xl bg-[#E8F5E9] border border-[#BBF7D0] flex items-center justify-between gap-3 tabular-nums"
+              className="px-3.5 py-2.5 rounded-lg bg-[#E8F5E9] border border-[#BBF7D0] flex items-center justify-between gap-3 tabular-nums"
             >
               <div>
-                <p className="text-xs font-semibold text-[#166534]">Uang Kembalian</p>
-                <p className="text-xl font-bold text-[#166534] mt-0.5">
-                  {formatRupiah(kembalian)}
-                </p>
+                <p className="text-xs font-medium text-[#166534]">Kembalian</p>
+                <p className="text-lg font-bold text-[#166534]">{formatRupiah(kembalian)}</p>
               </div>
               <Badge tone="green">Uang Cukup</Badge>
             </div>
@@ -350,11 +346,11 @@ function PaymentDialogBody({
             <div
               role="status"
               aria-live="polite"
-              className="px-4 py-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-between gap-3 tabular-nums"
+              className="px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 flex items-center justify-between gap-3 tabular-nums"
             >
               <div>
-                <p className="text-xs font-semibold text-[#B91C1C]">Kurang Bayar</p>
-                <p className="text-xl font-bold text-[#B91C1C] mt-0.5">
+                <p className="text-xs font-medium text-[#B91C1C]">Kurang Bayar</p>
+                <p className="text-lg font-bold text-[#B91C1C]">
                   {formatRupiah(Math.abs(kembalian))}
                 </p>
               </div>
@@ -363,14 +359,14 @@ function PaymentDialogBody({
           )}
         </div>
       ) : (
-        <div className="bg-[#F8F9FC] border border-gray-200 rounded-xl p-4 space-y-2 text-sm">
-          <p className="font-bold text-[#131523]">
-            {metode === "QRIS" ? "Verifikasi Pembayaran QRIS Statis" : "Verifikasi Transfer Bank"}
+        <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-4 space-y-1.5 text-sm">
+          <p className="font-semibold text-gray-900">
+            {metode === "QRIS" ? "Verifikasi QRIS Statis" : "Verifikasi Transfer Bank"}
           </p>
-          <p className="text-xs text-[#5F637A] leading-relaxed">
+          <p className="text-xs text-gray-600 leading-relaxed">
             {metode === "QRIS"
-              ? `Minta pelanggan memindai kode QRIS toko dengan nominal ${formatRupiah(totalHarga)}. Pastikan notifikasi atau bukti pembayaran berhasil diterima sebelum menyelesaikan transaksi.`
-              : `Pastikan dana transfer sebesar ${formatRupiah(totalHarga)} telah masuk ke rekening Kedai Zia Mart sebelum menyelesaikan transaksi.`}
+              ? `Minta pelanggan memindai QRIS toko sebesar ${formatRupiah(totalHarga)} dan pastikan bukti pembayaran masuk sebelum konfirmasi.`
+              : `Pastikan dana transfer sebesar ${formatRupiah(totalHarga)} telah diterima di rekening toko sebelum konfirmasi.`}
           </p>
         </div>
       )}
@@ -407,18 +403,29 @@ export default function PaymentDialog({
     <Modal
       isOpen={isOpen}
       onClose={handleDismiss}
-      title={completedTx ? "Transaksi Selesai" : "Pembayaran Transaksi"}
-      maxWidth="max-w-[540px]"
-      bodyClassName="p-5 sm:p-6"
+      title={completedTx ? "Transaksi Selesai" : "Pembayaran"}
+      maxWidth="max-w-lg"
+      headerClassName="bg-white border-b border-gray-100 px-6 py-3.5"
+      bodyClassName="px-6 py-4"
+      footerClassName="bg-white border-t border-gray-100 px-6 py-3.5 gap-2.5"
       footer={
         completedTx ? (
-          <Button variant="primary" onClick={handleDismiss} className="w-full sm:w-auto">
+          <Button
+            variant="primary"
+            onClick={handleDismiss}
+            className="min-h-0 h-10 px-5 w-full sm:w-auto"
+          >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Transaksi Baru</span>
           </Button>
         ) : (
           <>
-            <Button variant="secondary" onClick={handleDismiss} disabled={submitting}>
+            <Button
+              variant="secondary"
+              onClick={handleDismiss}
+              disabled={submitting}
+              className="min-h-0 h-10 px-4"
+            >
               Batal
             </Button>
             <Button
@@ -426,6 +433,7 @@ export default function PaymentDialog({
               form="payment-checkout-form"
               variant="primary"
               disabled={submitting || !canSubmit}
+              className="min-h-0 h-10 px-5"
             >
               {submitting ? "Memproses..." : "Proses Transaksi"}
             </Button>

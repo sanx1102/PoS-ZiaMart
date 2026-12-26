@@ -70,7 +70,6 @@ export default function LaporanManagementClient() {
   const [keuanganError, setKeuanganError] = useState("");
   const [keuanganNonce, setKeuanganNonce] = useState(0);
   const keuanganReqIdRef = useRef(0);
-  const keuanganSilentRef = useRef(false);
 
   // State Tab 2: Bagi Hasil Konsinyasi
   const [idSupplierFilter, setIdSupplierFilter] = useState("");
@@ -79,7 +78,6 @@ export default function LaporanManagementClient() {
   const [konsinyasiError, setKonsinyasiError] = useState("");
   const [konsinyasiNonce, setKonsinyasiNonce] = useState(0);
   const konsinyasiReqIdRef = useRef(0);
-  const konsinyasiSilentRef = useRef(false);
 
   // State Tab 3: Riwayat Shift
   const [shiftStatusFilter, setShiftStatusFilter] = useState("ALL");
@@ -88,7 +86,6 @@ export default function LaporanManagementClient() {
   const [shiftError, setShiftError] = useState("");
   const [shiftNonce, setShiftNonce] = useState(0);
   const shiftReqIdRef = useRef(0);
-  const shiftSilentRef = useRef(false);
 
   // State Modal Detail / Void Transaksi
   const [selectedTx, setSelectedTx] = useState(null);
@@ -114,12 +111,9 @@ export default function LaporanManagementClient() {
 
     if (activeTab === "keuangan") {
       if (isSameRange && !keuanganError && keuanganData !== null) {
-        // Silent refresh tanpa mengosongkan layar saat filter tanggal sama.
-        keuanganSilentRef.current = true;
         setKeuanganNonce((n) => n + 1);
         return;
       }
-      keuanganSilentRef.current = false;
       setKeuanganError("");
       setKeuanganLoading(true);
       if (isSameRange) {
@@ -133,11 +127,9 @@ export default function LaporanManagementClient() {
 
     if (activeTab === "konsinyasi") {
       if (isSameRange && !konsinyasiError && konsinyasiData !== null) {
-        konsinyasiSilentRef.current = true;
         setKonsinyasiNonce((n) => n + 1);
         return;
       }
-      konsinyasiSilentRef.current = false;
       setKonsinyasiError("");
       setKonsinyasiLoading(true);
       if (isSameRange) {
@@ -155,7 +147,6 @@ export default function LaporanManagementClient() {
 
     const controller = new AbortController();
     const requestId = ++keuanganReqIdRef.current;
-    keuanganSilentRef.current = false;
 
     const params = new URLSearchParams({
       startDate,
@@ -198,7 +189,6 @@ export default function LaporanManagementClient() {
 
     const controller = new AbortController();
     const requestId = ++konsinyasiReqIdRef.current;
-    konsinyasiSilentRef.current = false;
 
     const params = new URLSearchParams({
       startDate,
@@ -243,7 +233,6 @@ export default function LaporanManagementClient() {
 
     const controller = new AbortController();
     const requestId = ++shiftReqIdRef.current;
-    shiftSilentRef.current = false;
 
     const params = new URLSearchParams({
       status: shiftStatusFilter,
@@ -360,27 +349,15 @@ export default function LaporanManagementClient() {
   function handleTabChange(nextTab) {
     if (nextTab === activeTab) return;
 
-    if (nextTab === "keuangan") {
-      if (keuanganData === null || keuanganError) {
-        setKeuanganError("");
-        setKeuanganLoading(true);
-      } else {
-        keuanganSilentRef.current = true;
-      }
-    } else if (nextTab === "konsinyasi") {
-      if (konsinyasiData === null || konsinyasiError) {
-        setKonsinyasiError("");
-        setKonsinyasiLoading(true);
-      } else {
-        konsinyasiSilentRef.current = true;
-      }
-    } else if (nextTab === "shift") {
-      if (shiftData === null || shiftError) {
-        setShiftError("");
-        setShiftLoading(true);
-      } else {
-        shiftSilentRef.current = true;
-      }
+    if (nextTab === "keuangan" && (keuanganData === null || keuanganError)) {
+      setKeuanganError("");
+      setKeuanganLoading(true);
+    } else if (nextTab === "konsinyasi" && (konsinyasiData === null || konsinyasiError)) {
+      setKonsinyasiError("");
+      setKonsinyasiLoading(true);
+    } else if (nextTab === "shift" && (shiftData === null || shiftError)) {
+      setShiftError("");
+      setShiftLoading(true);
     }
 
     setActiveTab(nextTab);
@@ -427,18 +404,12 @@ export default function LaporanManagementClient() {
         onDismiss={dismissToast}
       />
 
-      {/* Kontainer Utama Terpadu */}
+      {/* Header, Underline Tabs & Bar Filter Terpadu */}
       <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
-        {/* Header Halaman & Tombol Sekunder Backup SQL */}
         <div className="px-4 sm:px-6 pt-4 pb-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-[#131523]">
-              Rekapitulasi Keuangan, Konsinyasi &amp; Shift
-            </h2>
-            <p className="text-xs text-[#5F637A] mt-0.5">
-              Pantau omzet penjualan, laba kotor, hak setoran mitra konsinyasi, dan riwayat shift kasir.
-            </p>
-          </div>
+          <h2 className="text-base font-bold text-[#131523]">
+            Rekapitulasi Keuangan, Konsinyasi &amp; Shift
+          </h2>
           <Button
             variant="secondary"
             onClick={handleDownloadBackup}
@@ -450,7 +421,6 @@ export default function LaporanManagementClient() {
           </Button>
         </div>
 
-        {/* Underline Tabs */}
         <div
           role="tablist"
           aria-label="Kategori Laporan"
@@ -483,9 +453,8 @@ export default function LaporanManagementClient() {
           })}
         </div>
 
-        {/* Toolbar Filter Tanggal untuk Tab Keuangan & Konsinyasi */}
         {activeTab !== "shift" ? (
-          <div className="p-4 sm:px-6 border-b border-gray-100 flex flex-wrap items-end justify-between gap-3 bg-[#FAFAFD]">
+          <div className="p-4 sm:px-6 flex flex-wrap items-end justify-between gap-3 bg-[#FAFAFD]">
             <div className="flex flex-wrap items-end gap-2.5">
               <div className="flex items-center gap-1.5">
                 {[
@@ -641,7 +610,7 @@ export default function LaporanManagementClient() {
             </Button>
           </div>
         ) : (
-          <div className="p-4 sm:px-6 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3 bg-[#FAFAFD]">
+          <div className="p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 bg-[#FAFAFD]">
             <div className="flex flex-wrap items-center gap-2">
               {[
                 { id: "ALL", label: "Semua Shift" },
@@ -654,7 +623,6 @@ export default function LaporanManagementClient() {
                   onClick={() => {
                     if (shiftStatusFilter === item.id) {
                       if (!shiftError && shiftData !== null) {
-                        shiftSilentRef.current = true;
                         setShiftNonce((n) => n + 1);
                       } else {
                         setShiftError("");
@@ -683,12 +651,16 @@ export default function LaporanManagementClient() {
             </p>
           </div>
         )}
+      </div>
 
-        {/* Konten Tab 1: Keuangan & Penjualan */}
-        {activeTab === "keuangan" ? (
-          keuanganLoading && keuanganData === null ? (
+      {/* Konten Tab 1: Keuangan & Penjualan */}
+      {activeTab === "keuangan" ? (
+        keuanganLoading ? (
+          <div className="bg-white rounded-xl border border-[#E5E7EB]">
             <LoadingState message="Menghitung laporan keuangan dan penjualan..." />
-          ) : keuanganError ? (
+          </div>
+        ) : keuanganError ? (
+          <div className="bg-white rounded-xl border border-[#E5E7EB]">
             <ErrorState
               message={keuanganError}
               onRetry={() => {
@@ -697,312 +669,311 @@ export default function LaporanManagementClient() {
                 setKeuanganNonce((n) => n + 1);
               }}
             />
-          ) : keuanganLoading ? (
-            <LoadingState message="Menghitung laporan keuangan dan penjualan..." />
-          ) : (
-            <div className="p-4 sm:p-6 space-y-6">
-              {/* Kartu Ringkasan Keuangan */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-xl border border-[#E5E7EB] p-4 bg-white">
-                  <p className="text-xs font-medium text-[#5F637A]">Total Omzet</p>
-                  <p className="text-2xl font-bold text-[#131523] mt-1.5 tabular-nums">
-                    {formatRupiah(ringkasanKeuangan.totalOmzet)}
-                  </p>
-                  <p className="text-xs text-[#5F637A] mt-1.5 tabular-nums">
-                    {ringkasanKeuangan.jumlahTransaksi} transaksi &bull; Rata-rata{" "}
-                    {formatRupiah(ringkasanKeuangan.rataRataTransaksi)}
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-[#E5E7EB] p-4 bg-white">
-                  <p className="text-xs font-medium text-[#5F637A]">Total HPP / Modal</p>
-                  <p className="text-2xl font-bold text-[#131523] mt-1.5 tabular-nums">
-                    {formatRupiah(ringkasanKeuangan.totalModal)}
-                  </p>
-                  <p className="text-xs text-[#5F637A] mt-1.5">
-                    Berdasarkan snapshot harga modal saat transaksi
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-[#E5E7EB] p-4 bg-white">
-                  <p className="text-xs font-medium text-[#5F637A]">Laba Kotor</p>
-                  <p className="text-2xl font-bold text-[#166534] mt-1.5 tabular-nums">
-                    {formatRupiah(ringkasanKeuangan.labaKotor)}
-                  </p>
-                  <p className="text-xs font-semibold text-[#166534] mt-1.5 tabular-nums">
-                    Margin kotor {ringkasanKeuangan.marginPersen}%
-                  </p>
-                </div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {/* Kartu Ringkasan Keuangan */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-xl border border-[#E5E7EB] p-5 bg-white">
+                <p className="text-xs font-medium text-gray-500">Total Omzet</p>
+                <p className="text-2xl font-bold text-gray-900 mt-1.5 tabular-nums">
+                  {formatRupiah(ringkasanKeuangan.totalOmzet)}
+                </p>
+                <p className="text-xs text-gray-500 mt-1.5 tabular-nums">
+                  {ringkasanKeuangan.jumlahTransaksi} transaksi &bull; Rata-rata{" "}
+                  {formatRupiah(ringkasanKeuangan.rataRataTransaksi)}
+                </p>
               </div>
 
-              {/* Rincian Metode Pembayaran & Top Item Ringkas */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-5 rounded-xl border border-[#E5E7EB] p-4 sm:p-5 space-y-4">
-                  <h3 className="text-sm font-bold text-[#131523]">
-                    Rincian Metode Pembayaran
-                  </h3>
-                  <div className="space-y-3.5">
-                    {breakdownMetode.map((row) => {
-                      const barColor =
-                        row.metode === "Tunai"
-                          ? "bg-[#4353C9]"
-                          : row.metode === "QRIS"
-                            ? "bg-[#313B96]"
-                            : "bg-[#166534]";
-                      const textColor =
-                        row.metode === "Transfer" ? "text-[#166534]" : "text-[#4353C9]";
+              <div className="rounded-xl border border-[#E5E7EB] p-5 bg-white">
+                <p className="text-xs font-medium text-gray-500">Total HPP / Modal</p>
+                <p className="text-2xl font-bold text-gray-900 mt-1.5 tabular-nums">
+                  {formatRupiah(ringkasanKeuangan.totalModal)}
+                </p>
+              </div>
 
-                      return (
-                        <div key={row.metode} className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-[#131523]">
-                              {row.metode}{" "}
-                              <span className="font-normal text-[#5F637A] tabular-nums">
-                                ({row.jumlahTransaksi} trx)
-                              </span>
+              <div className="rounded-xl border border-[#E5E7EB] p-5 bg-white">
+                <p className="text-xs font-medium text-gray-500">Laba Kotor</p>
+                <p className="text-2xl font-bold text-gray-900 mt-1.5 tabular-nums">
+                  {formatRupiah(ringkasanKeuangan.labaKotor)}
+                </p>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium text-emerald-700 bg-emerald-50 mt-2 tabular-nums">
+                  Margin {ringkasanKeuangan.marginPersen}%
+                </span>
+              </div>
+            </div>
+
+            {/* Rincian Metode Pembayaran & Rekap Penjualan per Item */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-5 rounded-xl border border-[#E5E7EB] bg-white p-5 space-y-4">
+                <h3 className="text-sm font-bold text-[#131523]">
+                  Rincian Metode Pembayaran
+                </h3>
+                <div className="space-y-3.5">
+                  {breakdownMetode.map((row) => {
+                    const barColor =
+                      row.metode === "Tunai"
+                        ? "bg-[#4353C9]"
+                        : row.metode === "QRIS"
+                          ? "bg-[#313B96]"
+                          : "bg-[#166534]";
+                    const pctColor =
+                      row.persentase === 0
+                        ? "text-gray-400"
+                        : row.metode === "Transfer"
+                          ? "text-[#166534]"
+                          : "text-[#4353C9]";
+
+                    return (
+                      <div key={row.metode} className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-gray-900">
+                            {row.metode}{" "}
+                            <span className="font-normal text-gray-500 tabular-nums">
+                              ({row.jumlahTransaksi} trx)
                             </span>
-                            <span className="font-bold text-[#131523] tabular-nums">
-                              {formatRupiah(row.nominal)}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2.5">
-                            <div className="flex-1 h-2.5 rounded-full bg-[#F0F1F7] overflow-hidden">
-                              <div
-                                style={{ width: `${Math.min(100, row.persentase)}%` }}
-                                className={`h-full rounded-full ${barColor}`}
-                              />
-                            </div>
-                            <span
-                              className={`text-xs font-bold tabular-nums w-12 text-right ${textColor}`}
-                            >
-                              {row.persentase}%
-                            </span>
-                          </div>
+                          </span>
+                          <span className="font-semibold text-gray-900 tabular-nums">
+                            {formatRupiah(row.nominal)}
+                          </span>
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Rekap Penjualan per Item */}
-                <div className="lg:col-span-7 rounded-xl border border-[#E5E7EB] overflow-hidden">
-                  <div className="px-4 sm:px-5 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#131523]">
-                      Rekap Penjualan per Item ({rekapPerItem.length})
-                    </h3>
-                    <span className="text-xs text-[#5F637A]">Urut kuantitas terbanyak</span>
-                  </div>
-
-                  {rekapPerItem.length === 0 ? (
-                    <EmptyState
-                      title="Belum ada penjualan item pada periode ini"
-                      description="Ubah rentang tanggal atau metode pembayaran untuk melihat rekapitulasi produk."
-                    />
-                  ) : (
-                    <div className="max-h-72 overflow-y-auto overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-semibold text-[#5F637A]">
-                            <th className="py-2.5 px-4">Produk</th>
-                            <th className="py-2.5 px-3 text-right">Qty</th>
-                            <th className="py-2.5 px-3 text-right">Omzet</th>
-                            <th className="py-2.5 px-4 text-right">Laba Kotor</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100 text-xs">
-                          {rekapPerItem.map((item) => (
-                            <tr key={item.id_barang} className="hover:bg-gray-50/60">
-                              <td className="py-2.5 px-4">
-                                <p className="font-semibold text-[#131523]">
-                                  {item.nama_barang}
-                                </p>
-                                <p className="text-[11px] text-[#5F637A]">
-                                  {item.nama_kategori} &bull; {item.nama_supplier}
-                                </p>
-                              </td>
-                              <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap text-[#374151]">
-                                {item.qtyTerjual} {item.satuan}
-                              </td>
-                              <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap font-medium text-[#131523]">
-                                {formatRupiah(item.totalOmzet)}
-                              </td>
-                              <td className="py-2.5 px-4 text-right tabular-nums whitespace-nowrap font-semibold text-[#166534]">
-                                {formatRupiah(item.labaKotor)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex-1 h-2.5 rounded-full bg-[#F0F1F7] overflow-hidden">
+                            <div
+                              style={{ width: `${Math.min(100, row.persentase)}%` }}
+                              className={`h-full rounded-full ${barColor}`}
+                            />
+                          </div>
+                          <span
+                            className={`text-xs font-semibold tabular-nums w-12 text-right ${pctColor}`}
+                          >
+                            {row.persentase}%
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Tabel Daftar Transaksi Lengkap */}
-              <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
-                <div className="px-4 sm:px-5 py-3.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+              <div className="lg:col-span-7 rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-[#131523]">
-                    Daftar Transaksi ({transaksis.length})
+                    Rekap Penjualan per Item ({rekapPerItem.length})
                   </h3>
-                  <span className="text-xs text-[#5F637A]">
-                    Klik Detail untuk rincian item atau pembatalan transaksi
-                  </span>
+                  <span className="text-xs text-gray-500">Urut kuantitas terbanyak</span>
                 </div>
 
-                {transaksis.length === 0 ? (
+                {rekapPerItem.length === 0 ? (
                   <EmptyState
-                    title="Belum ada riwayat transaksi pada periode yang dipilih"
-                    description="Nilai metrik menampilkan Rp 0 karena belum ada transaksi kasir pada rentang tanggal ini."
+                    title="Belum ada penjualan item pada periode ini"
+                    description="Ubah rentang tanggal atau metode pembayaran untuk melihat rekapitulasi produk."
                   />
                 ) : (
-                  <>
-                    <div className="hidden md:block overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-semibold text-[#5F637A]">
-                            <th className="py-3 px-4">No. Faktur</th>
-                            <th className="py-3 px-4">Waktu</th>
-                            <th className="py-3 px-4">Kasir</th>
-                            <th className="py-3 px-3 text-right">Item</th>
-                            <th className="py-3 px-4">Metode</th>
-                            <th className="py-3 px-4 text-right">Total Omzet</th>
-                            <th className="py-3 px-4 text-right">Laba Kotor</th>
-                            <th className="py-3 px-4 text-right">Aksi</th>
+                  <div className="max-h-72 overflow-y-auto overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-semibold text-[#5F637A]">
+                          <th className="py-2.5 px-4">Produk</th>
+                          <th className="py-2.5 px-3 text-right">Qty</th>
+                          <th className="py-2.5 px-3 text-right">Omzet</th>
+                          <th className="py-2.5 px-4 text-right">Laba Kotor</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 text-xs">
+                        {rekapPerItem.map((item) => (
+                          <tr key={item.id_barang} className="hover:bg-gray-50/60">
+                            <td className="py-2.5 px-4">
+                              <p className="font-semibold text-gray-900">
+                                {item.nama_barang}
+                              </p>
+                              <p className="text-[11px] text-gray-500">
+                                {item.nama_kategori} &bull; {item.nama_supplier}
+                              </p>
+                            </td>
+                            <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap text-gray-700">
+                              {item.qtyTerjual} {item.satuan}
+                            </td>
+                            <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">
+                              {formatRupiah(item.totalOmzet)}
+                            </td>
+                            <td className="py-2.5 px-4 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">
+                              {formatRupiah(item.labaKotor)}
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100 text-sm">
-                          {transaksis.map((tx) => (
-                            <tr
-                              key={tx.id_transaksi}
-                              className="hover:bg-gray-50/60 transition-colors"
-                            >
-                              <td className="py-3 px-4 font-mono text-xs font-semibold text-[#4353C9] whitespace-nowrap">
-                                {tx.no_faktur}
-                              </td>
-                              <td className="py-3 px-4 text-xs text-[#5F637A] whitespace-nowrap">
-                                {formatDate(tx.tanggal_transaksi)}
-                              </td>
-                              <td className="py-3 px-4 text-sm text-[#131523]">
-                                {tx.user?.nama_lengkap || "-"}
-                              </td>
-                              <td className="py-3 px-3 text-right tabular-nums text-xs text-[#374151] whitespace-nowrap">
-                                {tx.jumlah_item} item
-                              </td>
-                              <td className="py-3 px-4 whitespace-nowrap">
-                                <Badge
-                                  tone={
-                                    tx.metode_pembayaran === "Tunai"
-                                      ? "green"
-                                      : tx.metode_pembayaran === "QRIS"
-                                        ? "indigo"
-                                        : "amber"
-                                  }
-                                >
-                                  {tx.metode_pembayaran}
-                                </Badge>
-                              </td>
-                              <td className="py-3 px-4 text-right tabular-nums font-semibold text-[#131523] whitespace-nowrap">
-                                {formatRupiah(tx.total_harga)}
-                              </td>
-                              <td className="py-3 px-4 text-right tabular-nums font-semibold text-[#166534] whitespace-nowrap">
-                                {formatRupiah(tx.laba_kotor)}
-                              </td>
-                              <td className="py-3 px-4 text-right whitespace-nowrap">
-                                <div className="inline-flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => openTransactionModal(tx, "detail")}
-                                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-[#4353C9] hover:bg-[#F0F4FF] transition-colors"
-                                  >
-                                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                                    <span>Detail</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => openTransactionModal(tx, "void")}
-                                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
-                                  >
-                                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                                    <span>Void</span>
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <ul className="md:hidden divide-y divide-gray-100">
-                      {transaksis.map((tx) => (
-                        <li key={tx.id_transaksi} className="p-4 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs font-semibold text-[#4353C9]">
-                              {tx.no_faktur}
-                            </span>
-                            <Badge
-                              tone={
-                                tx.metode_pembayaran === "Tunai"
-                                  ? "green"
-                                  : tx.metode_pembayaran === "QRIS"
-                                    ? "indigo"
-                                    : "amber"
-                              }
-                            >
-                              {tx.metode_pembayaran}
-                            </Badge>
-                          </div>
-                          <div className="flex items-center justify-between gap-2 text-xs text-[#5F637A]">
-                            <span>
-                              {tx.user?.nama_lengkap || "-"} &bull; {tx.jumlah_item} item
-                            </span>
-                            <span>{formatDate(tx.tanggal_transaksi)}</span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 rounded-lg bg-gray-50 border border-gray-200/70 px-3 py-2 text-xs tabular-nums">
-                            <div>
-                              <p className="text-[#5F637A]">Total Omzet</p>
-                              <p className="font-bold text-[#131523] mt-0.5">
-                                {formatRupiah(tx.total_harga)}
-                              </p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-[#5F637A]">Laba Kotor</p>
-                              <p className="font-bold text-[#166534] mt-0.5">
-                                {formatRupiah(tx.laba_kotor)}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-end gap-2 pt-1">
-                            <Button
-                              variant="secondary"
-                              onClick={() => openTransactionModal(tx, "detail")}
-                              className="min-h-0 h-11 px-3 text-xs"
-                            >
-                              Detail
-                            </Button>
-                            <Button
-                              variant="dangerOutline"
-                              onClick={() => openTransactionModal(tx, "void")}
-                              className="min-h-0 h-11 px-3 text-xs"
-                            >
-                              Void
-                            </Button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
             </div>
-          )
-        ) : null}
 
-        {/* Konten Tab 2: Bagi Hasil Konsinyasi */}
-        {activeTab === "konsinyasi" ? (
-          konsinyasiLoading && konsinyasiData === null ? (
+            {/* Tabel Daftar Transaksi Lengkap */}
+            <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#131523]">
+                  Daftar Transaksi ({transaksis.length})
+                </h3>
+              </div>
+
+              {transaksis.length === 0 ? (
+                <EmptyState
+                  title="Belum ada riwayat transaksi pada periode yang dipilih"
+                  description="Nilai metrik menampilkan Rp 0 karena belum ada transaksi kasir pada rentang tanggal ini."
+                />
+              ) : (
+                <>
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-semibold text-[#5F637A]">
+                          <th className="py-3 px-4">No. Faktur</th>
+                          <th className="py-3 px-4">Waktu</th>
+                          <th className="py-3 px-4">Kasir</th>
+                          <th className="py-3 px-3 text-right">Item</th>
+                          <th className="py-3 px-4">Metode</th>
+                          <th className="py-3 px-4 text-right">Total Omzet</th>
+                          <th className="py-3 px-4 text-right">Laba Kotor</th>
+                          <th className="py-3 px-4 text-right">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 text-sm">
+                        {transaksis.map((tx) => (
+                          <tr
+                            key={tx.id_transaksi}
+                            className="hover:bg-gray-50/60 transition-colors"
+                          >
+                            <td className="py-3 px-4 font-mono text-xs text-gray-700 whitespace-nowrap">
+                              {tx.no_faktur}
+                            </td>
+                            <td className="py-3 px-4 text-xs text-gray-500 whitespace-nowrap">
+                              {formatDate(tx.tanggal_transaksi)}
+                            </td>
+                            <td className="py-3 px-4 text-sm text-gray-900">
+                              {tx.user?.nama_lengkap || "-"}
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums text-xs text-gray-700 whitespace-nowrap">
+                              {tx.jumlah_item} item
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              <Badge
+                                tone={
+                                  tx.metode_pembayaran === "Tunai"
+                                    ? "green"
+                                    : tx.metode_pembayaran === "QRIS"
+                                      ? "indigo"
+                                      : "amber"
+                                }
+                              >
+                                {tx.metode_pembayaran}
+                              </Badge>
+                            </td>
+                            <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                              {formatRupiah(tx.total_harga)}
+                            </td>
+                            <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                              {formatRupiah(tx.laba_kotor)}
+                            </td>
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openTransactionModal(tx, "detail")}
+                                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
+                                >
+                                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Detail</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openTransactionModal(tx, "void")}
+                                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Void</span>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <ul className="md:hidden divide-y divide-gray-100">
+                    {transaksis.map((tx) => (
+                      <li key={tx.id_transaksi} className="p-4 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-xs text-gray-700">
+                            {tx.no_faktur}
+                          </span>
+                          <Badge
+                            tone={
+                              tx.metode_pembayaran === "Tunai"
+                                ? "green"
+                                : tx.metode_pembayaran === "QRIS"
+                                  ? "indigo"
+                                  : "amber"
+                            }
+                          >
+                            {tx.metode_pembayaran}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
+                          <span>
+                            {tx.user?.nama_lengkap || "-"} &bull; {tx.jumlah_item} item
+                          </span>
+                          <span>{formatDate(tx.tanggal_transaksi)}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 rounded-lg bg-gray-50 border border-gray-200/70 px-3 py-2 text-xs tabular-nums">
+                          <div>
+                            <p className="text-gray-500">Total Omzet</p>
+                            <p className="font-semibold text-gray-900 mt-0.5">
+                              {formatRupiah(tx.total_harga)}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-gray-500">Laba Kotor</p>
+                            <p className="font-semibold text-gray-900 mt-0.5">
+                              {formatRupiah(tx.laba_kotor)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-end gap-2 pt-1">
+                          <Button
+                            variant="secondary"
+                            onClick={() => openTransactionModal(tx, "detail")}
+                            className="min-h-0 h-11 px-3 text-xs"
+                          >
+                            Detail
+                          </Button>
+                          <Button
+                            variant="dangerOutline"
+                            onClick={() => openTransactionModal(tx, "void")}
+                            className="min-h-0 h-11 px-3 text-xs"
+                          >
+                            Void
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          </div>
+        )
+      ) : null}
+
+      {/* Konten Tab 2: Bagi Hasil Konsinyasi */}
+      {activeTab === "konsinyasi" ? (
+        konsinyasiLoading ? (
+          <div className="bg-white rounded-xl border border-[#E5E7EB]">
             <LoadingState message="Menghitung bagi hasil produk konsinyasi..." />
-          ) : konsinyasiError ? (
+          </div>
+        ) : konsinyasiError ? (
+          <div className="bg-white rounded-xl border border-[#E5E7EB]">
             <ErrorState
               message={konsinyasiError}
               onRetry={() => {
@@ -1011,196 +982,195 @@ export default function LaporanManagementClient() {
                 setKonsinyasiNonce((n) => n + 1);
               }}
             />
-          ) : konsinyasiLoading ? (
-            <LoadingState message="Menghitung bagi hasil produk konsinyasi..." />
-          ) : (
-            <div className="p-4 sm:p-6 space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-xl border border-[#E5E7EB] p-4 bg-white">
-                  <p className="text-xs font-medium text-[#5F637A]">Omzet Konsinyasi</p>
-                  <p className="text-2xl font-bold text-[#131523] mt-1.5 tabular-nums">
-                    {formatRupiah(ringkasanKonsinyasi.totalOmzetKonsinyasi)}
-                  </p>
-                  <p className="text-xs text-[#5F637A] mt-1.5 tabular-nums">
-                    {ringkasanKonsinyasi.totalQtyTerjual} unit terjual &bull;{" "}
-                    {ringkasanKonsinyasi.jumlahProduk} produk
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-[#C7D2FE] p-4 bg-[#F8FAFF]">
-                  <p className="text-xs font-semibold text-[#4353C9]">
-                    Hak Setoran Supplier
-                  </p>
-                  <p className="text-2xl font-bold text-[#4353C9] mt-1.5 tabular-nums">
-                    {formatRupiah(ringkasanKonsinyasi.totalHakSetoran)}
-                  </p>
-                  <p className="text-xs text-[#5F637A] mt-1.5 tabular-nums">
-                    Dana wajib disetor ke {ringkasanKonsinyasi.jumlahMitra} mitra UMKM
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-[#E5E7EB] p-4 bg-white">
-                  <p className="text-xs font-medium text-[#5F637A]">Margin Toko</p>
-                  <p className="text-2xl font-bold text-[#166534] mt-1.5 tabular-nums">
-                    {formatRupiah(ringkasanKonsinyasi.totalMarginToko)}
-                  </p>
-                  <p className="text-xs text-[#5F637A] mt-1.5">
-                    Selisih omzet dikurangi hak setoran supplier
-                  </p>
-                </div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-xl border border-[#E5E7EB] p-5 bg-white">
+                <p className="text-xs font-medium text-gray-500">Omzet Konsinyasi</p>
+                <p className="text-2xl font-bold text-gray-900 mt-1.5 tabular-nums">
+                  {formatRupiah(ringkasanKonsinyasi.totalOmzetKonsinyasi)}
+                </p>
+                <p className="text-xs text-gray-500 mt-1.5 tabular-nums">
+                  {ringkasanKonsinyasi.totalQtyTerjual} unit terjual &bull;{" "}
+                  {ringkasanKonsinyasi.jumlahProduk} produk
+                </p>
               </div>
 
-              {rekapSupplier.length > 0 ? (
-                <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
-                  <div className="px-4 sm:px-5 py-3.5 border-b border-gray-100">
-                    <h3 className="text-sm font-bold text-[#131523]">
-                      Rekap Setoran per Mitra Supplier
-                    </h3>
-                  </div>
-                  <div className="overflow-x-auto">
+              <div className="rounded-xl border border-[#E5E7EB] p-5 bg-white">
+                <p className="text-xs font-medium text-gray-500">
+                  Hak Setoran Supplier
+                </p>
+                <p className="text-2xl font-bold text-gray-900 mt-1.5 tabular-nums">
+                  {formatRupiah(ringkasanKonsinyasi.totalHakSetoran)}
+                </p>
+                <p className="text-xs text-gray-500 mt-1.5 tabular-nums">
+                  {ringkasanKonsinyasi.jumlahMitra} mitra UMKM
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#E5E7EB] p-5 bg-white">
+                <p className="text-xs font-medium text-gray-500">Margin Toko</p>
+                <p className="text-2xl font-bold text-gray-900 mt-1.5 tabular-nums">
+                  {formatRupiah(ringkasanKonsinyasi.totalMarginToko)}
+                </p>
+              </div>
+            </div>
+
+            {rekapSupplier.length > 0 ? (
+              <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-gray-100">
+                  <h3 className="text-sm font-bold text-[#131523]">
+                    Rekap Setoran per Mitra Supplier
+                  </h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-semibold text-[#5F637A]">
+                        <th className="py-2.5 px-4">Mitra Supplier</th>
+                        <th className="py-2.5 px-3 text-right">Produk</th>
+                        <th className="py-2.5 px-3 text-right">Qty Terjual</th>
+                        <th className="py-2.5 px-4 text-right">Omzet</th>
+                        <th className="py-2.5 px-4 text-right">Hak Setoran</th>
+                        <th className="py-2.5 px-4 text-right">Margin Toko</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 text-sm">
+                      {rekapSupplier.map((sup) => (
+                        <tr key={sup.id_supplier} className="hover:bg-gray-50/60">
+                          <td className="py-3 px-4">
+                            <p className="font-semibold text-gray-900">
+                              {sup.nama_supplier}
+                            </p>
+                            <p className="text-xs text-gray-500">{sup.no_telp || "-"}</p>
+                          </td>
+                          <td className="py-3 px-3 text-right tabular-nums text-xs text-gray-700">
+                            {sup.jumlahProduk}
+                          </td>
+                          <td className="py-3 px-3 text-right tabular-nums text-xs text-gray-700">
+                            {sup.qtyTerjual}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                            {formatRupiah(sup.totalOmzet)}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                            {formatRupiah(sup.hakSetoranSupplier)}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                            {formatRupiah(sup.marginToko)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-gray-100">
+                <h3 className="text-sm font-bold text-[#131523]">
+                  Rincian Penjualan Barang Titipan Konsinyasi ({itemsKonsinyasi.length})
+                </h3>
+              </div>
+
+              {itemsKonsinyasi.length === 0 ? (
+                <EmptyState
+                  title="Belum ada penjualan produk konsinyasi pada periode ini"
+                  description="Barang titipan yang berhasil terjual di kasir akan dihitung otomatis hak setorannya di sini."
+                />
+              ) : (
+                <>
+                  <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-semibold text-[#5F637A]">
-                          <th className="py-2.5 px-4">Mitra Supplier</th>
-                          <th className="py-2.5 px-3 text-right">Produk</th>
-                          <th className="py-2.5 px-3 text-right">Qty Terjual</th>
-                          <th className="py-2.5 px-4 text-right">Omzet</th>
-                          <th className="py-2.5 px-4 text-right">Hak Setoran</th>
-                          <th className="py-2.5 px-4 text-right">Margin Toko</th>
+                          <th className="py-3 px-4">Mitra Supplier</th>
+                          <th className="py-3 px-4">Nama Barang</th>
+                          <th className="py-3 px-3 text-right">Qty Terjual</th>
+                          <th className="py-3 px-4 text-right">Omzet</th>
+                          <th className="py-3 px-4 text-right">Hak Setoran Supplier</th>
+                          <th className="py-3 px-4 text-right">Margin Toko</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 text-sm">
-                        {rekapSupplier.map((sup) => (
-                          <tr key={sup.id_supplier} className="hover:bg-gray-50/60">
-                            <td className="py-3 px-4">
-                              <p className="font-semibold text-[#131523]">
-                                {sup.nama_supplier}
-                              </p>
-                              <p className="text-xs text-[#5F637A]">{sup.no_telp || "-"}</p>
+                        {itemsKonsinyasi.map((item) => (
+                          <tr key={item.id_barang} className="hover:bg-gray-50/60">
+                            <td className="py-3 px-4 font-medium text-gray-900">
+                              {item.nama_supplier}
                             </td>
-                            <td className="py-3 px-3 text-right tabular-nums text-xs text-[#374151]">
-                              {sup.jumlahProduk}
+                            <td className="py-3 px-4 text-gray-700">{item.nama_barang}</td>
+                            <td className="py-3 px-3 text-right tabular-nums text-gray-700 whitespace-nowrap">
+                              {item.qtyTerjual} {item.satuan}
                             </td>
-                            <td className="py-3 px-3 text-right tabular-nums text-xs text-[#374151]">
-                              {sup.qtyTerjual}
+                            <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                              {formatRupiah(item.totalOmzet)}
                             </td>
-                            <td className="py-3 px-4 text-right tabular-nums text-[#374151] whitespace-nowrap">
-                              {formatRupiah(sup.totalOmzet)}
+                            <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                              {formatRupiah(item.hakSetoranSupplier)}
                             </td>
-                            <td className="py-3 px-4 text-right tabular-nums font-bold text-[#4353C9] whitespace-nowrap">
-                              {formatRupiah(sup.hakSetoranSupplier)}
-                            </td>
-                            <td className="py-3 px-4 text-right tabular-nums font-semibold text-[#166534] whitespace-nowrap">
-                              {formatRupiah(sup.marginToko)}
+                            <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                              {formatRupiah(item.marginToko)}
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                </div>
-              ) : null}
 
-              <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
-                <div className="px-4 sm:px-5 py-3.5 border-b border-gray-100">
-                  <h3 className="text-sm font-bold text-[#131523]">
-                    Rincian Penjualan Barang Titipan Konsinyasi ({itemsKonsinyasi.length})
-                  </h3>
-                </div>
-
-                {itemsKonsinyasi.length === 0 ? (
-                  <EmptyState
-                    title="Belum ada penjualan produk konsinyasi pada periode ini"
-                    description="Barang titipan yang berhasil terjual di kasir akan dihitung otomatis hak setorannya di sini."
-                  />
-                ) : (
-                  <>
-                    <div className="hidden md:block overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-semibold text-[#5F637A]">
-                            <th className="py-3 px-4">Mitra Supplier</th>
-                            <th className="py-3 px-4">Nama Barang</th>
-                            <th className="py-3 px-3 text-right">Qty Terjual</th>
-                            <th className="py-3 px-4 text-right">Omzet</th>
-                            <th className="py-3 px-4 text-right">Hak Setoran Supplier</th>
-                            <th className="py-3 px-4 text-right">Margin Toko</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100 text-sm">
-                          {itemsKonsinyasi.map((item) => (
-                            <tr key={item.id_barang} className="hover:bg-gray-50/60">
-                              <td className="py-3 px-4 font-medium text-[#131523]">
-                                {item.nama_supplier}
-                              </td>
-                              <td className="py-3 px-4 text-[#374151]">{item.nama_barang}</td>
-                              <td className="py-3 px-3 text-right tabular-nums text-[#374151] whitespace-nowrap">
-                                {item.qtyTerjual} {item.satuan}
-                              </td>
-                              <td className="py-3 px-4 text-right tabular-nums text-[#374151] whitespace-nowrap">
-                                {formatRupiah(item.totalOmzet)}
-                              </td>
-                              <td className="py-3 px-4 text-right tabular-nums font-bold text-[#4353C9] whitespace-nowrap">
-                                {formatRupiah(item.hakSetoranSupplier)}
-                              </td>
-                              <td className="py-3 px-4 text-right tabular-nums font-semibold text-[#166534] whitespace-nowrap">
-                                {formatRupiah(item.marginToko)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <ul className="md:hidden divide-y divide-gray-100">
-                      {itemsKonsinyasi.map((item) => (
-                        <li key={item.id_barang} className="p-4 space-y-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <p className="font-semibold text-sm text-[#131523]">
-                                {item.nama_barang}
-                              </p>
-                              <p className="text-xs text-[#5F637A]">{item.nama_supplier}</p>
-                            </div>
-                            <span className="text-xs font-semibold text-[#374151] tabular-nums">
-                              {item.qtyTerjual} {item.satuan}
-                            </span>
+                  <ul className="md:hidden divide-y divide-gray-100">
+                    {itemsKonsinyasi.map((item) => (
+                      <li key={item.id_barang} className="p-4 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-sm text-gray-900">
+                              {item.nama_barang}
+                            </p>
+                            <p className="text-xs text-gray-500">{item.nama_supplier}</p>
                           </div>
-                          <div className="grid grid-cols-3 gap-2 rounded-lg bg-gray-50 border border-gray-200/70 px-3 py-2 text-xs tabular-nums">
-                            <div>
-                              <p className="text-[#5F637A]">Omzet</p>
-                              <p className="font-semibold text-[#131523] mt-0.5">
-                                {formatRupiah(item.totalOmzet)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[#5F637A]">Hak Setor</p>
-                              <p className="font-bold text-[#4353C9] mt-0.5">
-                                {formatRupiah(item.hakSetoranSupplier)}
-                              </p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-[#5F637A]">Margin</p>
-                              <p className="font-semibold text-[#166534] mt-0.5">
-                                {formatRupiah(item.marginToko)}
-                              </p>
-                            </div>
+                          <span className="text-xs font-semibold text-gray-700 tabular-nums">
+                            {item.qtyTerjual} {item.satuan}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 rounded-lg bg-gray-50 border border-gray-200/70 px-3 py-2 text-xs tabular-nums">
+                          <div>
+                            <p className="text-gray-500">Omzet</p>
+                            <p className="font-semibold text-gray-900 mt-0.5">
+                              {formatRupiah(item.totalOmzet)}
+                            </p>
                           </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
+                          <div>
+                            <p className="text-gray-500">Hak Setor</p>
+                            <p className="font-semibold text-gray-900 mt-0.5">
+                              {formatRupiah(item.hakSetoranSupplier)}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-gray-500">Margin</p>
+                            <p className="font-semibold text-gray-900 mt-0.5">
+                              {formatRupiah(item.marginToko)}
+                            </p>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
-          )
-        ) : null}
+          </div>
+        )
+      ) : null}
 
-        {/* Konten Tab 3: Riwayat Shift */}
-        {activeTab === "shift" ? (
-          shiftLoading && shiftData === null ? (
+      {/* Konten Tab 3: Riwayat Shift */}
+      {activeTab === "shift" ? (
+        shiftLoading ? (
+          <div className="bg-white rounded-xl border border-[#E5E7EB]">
             <LoadingState message="Memuat riwayat shift kasir..." />
-          ) : shiftError ? (
+          </div>
+        ) : shiftError ? (
+          <div className="bg-white rounded-xl border border-[#E5E7EB]">
             <ErrorState
               message={shiftError}
               onRetry={() => {
@@ -1209,176 +1179,177 @@ export default function LaporanManagementClient() {
                 setShiftNonce((n) => n + 1);
               }}
             />
-          ) : shiftLoading ? (
-            <LoadingState message="Memuat riwayat shift kasir..." />
-          ) : shifts.length === 0 ? (
+          </div>
+        ) : shifts.length === 0 ? (
+          <div className="bg-white rounded-xl border border-[#E5E7EB]">
             <EmptyState
               title="Belum ada riwayat shift kasir"
               description="Data buka dan tutup shift kasir akan tercatat di sini."
             />
-          ) : (
-            <div className="p-4 sm:p-6">
-              <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-semibold text-[#5F637A]">
-                        <th className="py-3 px-4">Shift</th>
-                        <th className="py-3 px-4">Kasir</th>
-                        <th className="py-3 px-4">Waktu Buka / Tutup</th>
-                        <th className="py-3 px-4 text-right">Modal Awal</th>
-                        <th className="py-3 px-4 text-right">Tunai Sistem</th>
-                        <th className="py-3 px-4 text-right">Kas Fisik</th>
-                        <th className="py-3 px-4">Selisih</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100 text-sm">
-                      {shifts.map((shift) => {
-                        const selisihBadge = getSelisihBadgeProps(shift.status_selisih);
-                        return (
-                          <tr key={shift.id_shift} className="hover:bg-gray-50/60">
-                            <td className="py-3 px-4 font-mono text-xs font-semibold text-[#4353C9] whitespace-nowrap">
-                              #{shift.id_shift}
-                            </td>
-                            <td className="py-3 px-4">
-                              <p className="font-semibold text-[#131523]">
-                                {shift.user?.nama_lengkap || "-"}
-                              </p>
-                              <p className="text-xs text-[#5F637A] tabular-nums">
-                                {shift.jumlah_transaksi ?? 0} transaksi
-                              </p>
-                            </td>
-                            <td className="py-3 px-4 text-xs text-[#5F637A] whitespace-nowrap">
-                              <p>Buka: {formatDate(shift.waktu_buka)}</p>
-                              <p className="mt-0.5">
-                                Tutup:{" "}
-                                {shift.waktu_tutup ? formatDate(shift.waktu_tutup) : "Masih aktif"}
-                              </p>
-                            </td>
-                            <td className="py-3 px-4 text-right tabular-nums text-[#374151] whitespace-nowrap">
-                              {formatRupiah(shift.saldo_awal)}
-                            </td>
-                            <td className="py-3 px-4 text-right tabular-nums font-medium text-[#131523] whitespace-nowrap">
-                              {formatRupiah(shift.total_penjualan_tunai)}
-                            </td>
-                            <td className="py-3 px-4 text-right tabular-nums text-[#131523] whitespace-nowrap">
-                              {shift.saldo_fisik !== null
-                                ? formatRupiah(shift.saldo_fisik)
-                                : "-"}
-                            </td>
-                            <td className="py-3 px-4 whitespace-nowrap">
-                              {shift.status === "TUTUP" ? (
-                                <div className="space-y-0.5">
-                                  <Badge tone={selisihBadge.tone}>{selisihBadge.label}</Badge>
-                                  <p className="text-xs text-[#5F637A] tabular-nums">
-                                    {formatSelisihText(shift.selisih)}
-                                  </p>
-                                </div>
-                              ) : (
-                                <span className="text-xs text-[#5F637A]">-</span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 whitespace-nowrap">
-                              <Badge pill tone={shift.status === "AKTIF" ? "green" : "neutral"}>
-                                {shift.status}
-                              </Badge>
-                            </td>
-                            <td className="py-3 px-4 text-right whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedShiftId(shift.id_shift);
-                                  setShiftModalOpen(true);
-                                }}
-                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-[#4353C9] hover:bg-[#F0F4FF] transition-colors"
-                              >
-                                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Detail</span>
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                <ul className="md:hidden divide-y divide-gray-100">
+          </div>
+        ) : (
+          <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-50/70 border-b border-gray-200/80 text-xs font-semibold text-[#5F637A]">
+                    <th className="py-3 px-4">Shift</th>
+                    <th className="py-3 px-4">Kasir</th>
+                    <th className="py-3 px-4">Waktu Buka / Tutup</th>
+                    <th className="py-3 px-4 text-right">Modal Awal</th>
+                    <th className="py-3 px-4 text-right">Tunai Sistem</th>
+                    <th className="py-3 px-4 text-right">Kas Fisik</th>
+                    <th className="py-3 px-4">Selisih</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-sm">
                   {shifts.map((shift) => {
                     const selisihBadge = getSelisihBadgeProps(shift.status_selisih);
                     return (
-                      <li key={shift.id_shift} className="p-4 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-bold text-[#131523]">
-                              #{shift.id_shift} &bull; {shift.user?.nama_lengkap || "-"}
-                            </p>
-                            <p className="text-xs text-[#5F637A]">
-                              Buka: {formatDate(shift.waktu_buka)}
-                            </p>
-                          </div>
+                      <tr key={shift.id_shift} className="hover:bg-gray-50/60">
+                        <td className="py-3 px-4 font-mono text-xs text-gray-700 whitespace-nowrap">
+                          #{shift.id_shift}
+                        </td>
+                        <td className="py-3 px-4">
+                          <p className="font-semibold text-gray-900">
+                            {shift.user?.nama_lengkap || "-"}
+                          </p>
+                          <p className="text-xs text-gray-500 tabular-nums">
+                            {shift.jumlah_transaksi ?? 0} transaksi
+                          </p>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-gray-500 whitespace-nowrap">
+                          <p>Buka: {formatDate(shift.waktu_buka)}</p>
+                          <p className="mt-0.5">
+                            Tutup:{" "}
+                            {shift.waktu_tutup ? formatDate(shift.waktu_tutup) : "Masih aktif"}
+                          </p>
+                        </td>
+                        <td className="py-3 px-4 text-right tabular-nums text-gray-700 whitespace-nowrap">
+                          {formatRupiah(shift.saldo_awal)}
+                        </td>
+                        <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                          {formatRupiah(shift.total_penjualan_tunai)}
+                        </td>
+                        <td className="py-3 px-4 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
+                          {shift.saldo_fisik !== null
+                            ? formatRupiah(shift.saldo_fisik)
+                            : "-"}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          {shift.status === "TUTUP" ? (
+                            <div className="space-y-0.5">
+                              <Badge tone={selisihBadge.tone}>{selisihBadge.label}</Badge>
+                              <p className="text-xs text-gray-500 tabular-nums">
+                                {formatSelisihText(shift.selisih)}
+                              </p>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-gray-500">-</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
                           <Badge pill tone={shift.status === "AKTIF" ? "green" : "neutral"}>
                             {shift.status}
                           </Badge>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-2 rounded-lg bg-gray-50 border border-gray-200/70 px-3 py-2 text-xs tabular-nums">
-                          <div>
-                            <p className="text-[#5F637A]">Modal</p>
-                            <p className="font-semibold text-[#131523] mt-0.5">
-                              {formatRupiah(shift.saldo_awal)}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-[#5F637A]">Tunai</p>
-                            <p className="font-semibold text-[#131523] mt-0.5">
-                              {formatRupiah(shift.total_penjualan_tunai)}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-[#5F637A]">Kas Fisik</p>
-                            <p className="font-semibold text-[#131523] mt-0.5">
-                              {shift.saldo_fisik !== null
-                                ? formatRupiah(shift.saldo_fisik)
-                                : "-"}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            {shift.status === "TUTUP" ? (
-                              <Badge tone={selisihBadge.tone}>
-                                {selisihBadge.label} ({formatSelisihText(shift.selisih)})
-                              </Badge>
-                            ) : (
-                              <span className="text-xs text-[#5F637A]">
-                                {shift.jumlah_transaksi ?? 0} transaksi
-                              </span>
-                            )}
-                          </div>
-                          <Button
-                            variant="secondary"
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
                             onClick={() => {
                               setSelectedShiftId(shift.id_shift);
                               setShiftModalOpen(true);
                             }}
-                            className="min-h-0 h-11 px-3 text-xs"
+                            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
                           >
-                            Detail Rekap
-                          </Button>
-                        </div>
-                      </li>
+                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Detail</span>
+                          </button>
+                        </td>
+                      </tr>
                     );
                   })}
-                </ul>
-              </div>
+                </tbody>
+              </table>
             </div>
-          )
-        ) : null}
-      </div>
+
+            <ul className="md:hidden divide-y divide-gray-100">
+              {shifts.map((shift) => {
+                const selisihBadge = getSelisihBadgeProps(shift.status_selisih);
+                return (
+                  <li key={shift.id_shift} className="p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-gray-900">
+                          <span className="font-mono text-xs text-gray-700 font-normal">
+                            #{shift.id_shift}
+                          </span>{" "}
+                          &bull; {shift.user?.nama_lengkap || "-"}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Buka: {formatDate(shift.waktu_buka)}
+                        </p>
+                      </div>
+                      <Badge pill tone={shift.status === "AKTIF" ? "green" : "neutral"}>
+                        {shift.status}
+                      </Badge>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 rounded-lg bg-gray-50 border border-gray-200/70 px-3 py-2 text-xs tabular-nums">
+                      <div>
+                        <p className="text-gray-500">Modal</p>
+                        <p className="font-semibold text-gray-900 mt-0.5">
+                          {formatRupiah(shift.saldo_awal)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-gray-500">Tunai</p>
+                        <p className="font-semibold text-gray-900 mt-0.5">
+                          {formatRupiah(shift.total_penjualan_tunai)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-gray-500">Kas Fisik</p>
+                        <p className="font-semibold text-gray-900 mt-0.5">
+                          {shift.saldo_fisik !== null
+                            ? formatRupiah(shift.saldo_fisik)
+                            : "-"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        {shift.status === "TUTUP" ? (
+                          <Badge tone={selisihBadge.tone}>
+                            {selisihBadge.label} ({formatSelisihText(shift.selisih)})
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-gray-500">
+                            {shift.jumlah_transaksi ?? 0} transaksi
+                          </span>
+                        )}
+                      </div>
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setSelectedShiftId(shift.id_shift);
+                          setShiftModalOpen(true);
+                        }}
+                        className="min-h-0 h-11 px-3 text-xs"
+                      >
+                        Detail Rekap
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )
+      ) : null}
 
       <TransaksiDetailVoidModal
         key={selectedTx ? `${selectedTx.id_transaksi}-${txModalMode}` : "empty-tx"}

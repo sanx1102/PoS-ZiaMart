@@ -200,7 +200,7 @@ export default function TransaksiDetailVoidModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-[#F8F9FC] border border-gray-200/80 p-4 text-xs">
             <div className="space-y-1">
               <p className="text-[#5F637A]">No. Faktur</p>
-              <p className="font-mono font-bold text-[#4353C9] text-sm">
+              <p className="font-mono font-semibold text-gray-700 text-sm">
                 {transaksi.no_faktur}
               </p>
             </div>
@@ -292,7 +292,7 @@ export default function TransaksiDetailVoidModal({
             </div>
             <div>
               <p className="text-[#5F637A]">Laba Kotor</p>
-              <p className="font-bold text-sm text-[#166534] mt-0.5">
+              <p className="font-bold text-sm text-gray-900 mt-0.5">
                 {formatRupiah(transaksi.laba_kotor)}
               </p>
             </div>

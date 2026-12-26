@@ -3,10 +3,10 @@ import { handleApiError } from "@/lib/service-error";
 import { listRiwayatShift } from "@/services/shift.service";
 
 export async function GET(request) {
-  const { errorResponse } = await requireApiAuth(["OWNER"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const { errorResponse } = await requireApiAuth(["OWNER"]);
+    if (errorResponse) return errorResponse;
+
     const { searchParams } = new URL(request.url);
     const data = await listRiwayatShift({
       status: searchParams.get("status") || "ALL",

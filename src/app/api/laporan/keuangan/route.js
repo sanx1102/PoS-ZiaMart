@@ -1,12 +1,13 @@
+import { NextResponse } from "next/server";
 import { requireApiAuth } from "@/lib/auth";
 import { handleApiError } from "@/lib/service-error";
 import { getLaporanKeuangan } from "@/services/laporan.service";
 
 export async function GET(request) {
-  const { errorResponse } = await requireApiAuth(["OWNER"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const { errorResponse } = await requireApiAuth(["OWNER"]);
+    if (errorResponse) return errorResponse;
+
     const { searchParams } = new URL(request.url);
     const data = await getLaporanKeuangan({
       startDate: searchParams.get("startDate") || "",
@@ -14,7 +15,7 @@ export async function GET(request) {
       preset: searchParams.get("preset") || "hari_ini",
       metode: searchParams.get("metode") || "Semua",
     });
-    return Response.json(data, { status: 200 });
+    return NextResponse.json(data, { status: 200 });
   } catch (error) {
     return handleApiError(
       error,

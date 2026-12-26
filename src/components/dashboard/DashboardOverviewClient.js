@@ -75,7 +75,6 @@ export default function DashboardOverviewClient({ initialData }) {
   const tren7Hari = data?.tren7Hari || [];
   const topProduk = data?.topProduk || [];
   const stokMenipis = data?.stokMenipis || [];
-  const shiftAktif = data?.shiftAktif || [];
   const transaksiTerbaru = data?.transaksiTerbaru || [];
   const daftarPetugas = data?.daftarPetugas || [];
 
@@ -93,97 +92,71 @@ export default function DashboardOverviewClient({ initialData }) {
         onDismiss={dismissToast}
       />
 
-      {/* 4 Kartu KPI Real-Time */}
+      {/* 4 Kartu KPI Minimalis */}
       <section
         aria-label="Ringkasan Operasional Toko Hari Ini"
         className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5"
       >
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[#5F637A]">Penjualan Hari Ini</p>
-            <p className="text-2xl font-bold text-[#131523] mt-2 tabular-nums truncate">
-              {formatRupiah(kpi.omzetHariIni)}
-            </p>
-            <p className="text-[11px] font-semibold text-[#166534] mt-2 tabular-nums">
-              {kpi.jumlahTransaksiHariIni} transaksi hari ini
-            </p>
-          </div>
-          <Badge tone="green" className="px-2.5 py-1 text-[11px] font-bold">
-            IDR
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-gray-500">Penjualan Hari Ini</p>
+          <p className="text-2xl font-bold text-gray-900 mt-2 tabular-nums truncate">
+            {formatRupiah(kpi.omzetHariIni)}
+          </p>
+          <p className="text-xs text-gray-500 mt-1.5 tabular-nums">
+            {kpi.jumlahTransaksiHariIni} transaksi hari ini
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[#5F637A]">Laba Kotor Hari Ini</p>
-            <p className="text-2xl font-bold text-[#131523] mt-2 tabular-nums truncate">
-              {formatRupiah(kpi.labaKotorHariIni)}
-            </p>
-            <p className="text-[11px] font-semibold text-[#4353C9] mt-2 tabular-nums">
-              Modal {formatRupiah(kpi.modalHariIni)}
-            </p>
-          </div>
-          <Badge tone="indigo" className="px-2.5 py-1 text-[11px] font-bold">
-            LABA
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-gray-500">Laba Kotor Hari Ini</p>
+          <p className="text-2xl font-bold text-gray-900 mt-2 tabular-nums truncate">
+            {formatRupiah(kpi.labaKotorHariIni)}
+          </p>
+          <p className="text-xs text-gray-500 mt-1.5 tabular-nums">
+            Modal {formatRupiah(kpi.modalHariIni)}
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[#5F637A]">Shift Berjalan</p>
-            <p className="text-2xl font-bold text-[#131523] mt-2 tabular-nums">
-              {kpi.shiftAktifCount}
-            </p>
-            <p className="text-[11px] font-semibold text-[#9A4205] mt-2">
-              {kpi.shiftAktifCount > 0
-                ? "Meja kasir sedang bertugas"
-                : "Belum ada shift terbuka"}
-            </p>
-          </div>
-          <Badge tone="amber" className="px-2.5 py-1 text-[11px] font-bold">
-            SHIFT
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-gray-500">Shift Berjalan</p>
+          <p className="text-2xl font-bold text-gray-900 mt-2 tabular-nums">
+            {kpi.shiftAktifCount}
+          </p>
+          <p className="text-xs text-gray-500 mt-1.5">
+            {kpi.shiftAktifCount > 0
+              ? "Meja kasir sedang bertugas"
+              : "Belum ada shift terbuka"}
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[#5F637A]">Stok Menipis</p>
-            <p className="text-2xl font-bold text-[#131523] mt-2 tabular-nums">
-              {kpi.stokMenipisCount}
-            </p>
-            <p
-              className={`text-[11px] font-semibold mt-2 tabular-nums ${
-                kpi.stokMenipisCount > 0 ? "text-[#B91C1C]" : "text-[#166534]"
-              }`}
-            >
-              {kpi.stokMenipisCount > 0
-                ? `${kpi.stokHabisCount} habis · ${kpi.totalProdukAktif} SKU aktif`
-                : `Semua aman · ${kpi.totalProdukAktif} SKU aktif`}
-            </p>
-          </div>
-          <Badge
-            tone={kpi.stokMenipisCount > 0 ? "red" : "green"}
-            className="px-2.5 py-1 text-[11px] font-bold"
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-gray-500">Stok Menipis</p>
+          <p className="text-2xl font-bold text-gray-900 mt-2 tabular-nums">
+            {kpi.stokMenipisCount}
+          </p>
+          <p
+            className={`text-xs mt-1.5 tabular-nums ${
+              kpi.stokMenipisCount > 0
+                ? "font-medium text-amber-700"
+                : "text-gray-500"
+            }`}
           >
-            {kpi.stokMenipisCount > 0 ? "LOW" : "AMAN"}
-          </Badge>
+            {kpi.stokMenipisCount > 0
+              ? `${kpi.stokHabisCount} habis · ${kpi.totalProdukAktif} produk aktif`
+              : `Semua aman · ${kpi.totalProdukAktif} produk aktif`}
+          </p>
         </div>
       </section>
 
-      {/* Grid Utama: Tren + Terlaris (Kiri) & Peringatan Stok + Shift (Kanan) */}
+      {/* Grid Utama: Tren + Terlaris (Kiri) & Peringatan Stok + Status Shift & Petugas (Kanan) */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <div className="xl:col-span-7 space-y-5">
           {/* Grafik Penjualan 7 Hari Terakhir */}
           <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-[15px] font-bold text-[#131523]">
-                  Penjualan 7 Hari Terakhir
-                </h2>
-                <p className="text-xs text-[#5F637A] mt-0.5">
-                  Akumulasi omzet harian dari transaksi lunas
-                </p>
-              </div>
+              <h2 className="text-[15px] font-bold text-[#131523]">
+                Penjualan 7 Hari Terakhir
+              </h2>
               <div className="flex items-center gap-2">
                 <Button
                   variant="secondary"
@@ -208,16 +181,13 @@ export default function DashboardOverviewClient({ initialData }) {
             </div>
 
             {!hasSales7Hari ? (
-              <div className="rounded-xl border border-dashed border-[#E5E7EB] py-10 px-4 text-center">
-                <p className="text-sm font-semibold text-[#131523]">
+              <div className="rounded-lg border border-dashed border-[#E5E7EB] py-6 px-4 text-center">
+                <p className="text-sm font-medium text-gray-900">
                   Belum ada transaksi dalam 7 hari terakhir
-                </p>
-                <p className="text-xs text-[#5F637A] mt-1">
-                  Grafik harian akan terisi otomatis setelah transaksi kasir tercatat.
                 </p>
               </div>
             ) : (
-              <div className="pt-2">
+              <div className="pt-1">
                 <div
                   className="grid grid-cols-7 gap-2 sm:gap-3 items-end h-44 pt-4 border-b border-[#EEEEEE]"
                   role="img"
@@ -233,10 +203,10 @@ export default function DashboardOverviewClient({ initialData }) {
                     return (
                       <div
                         key={day.dateKey}
-                        className="flex flex-col items-center justify-end h-full gap-1.5 group"
+                        className="flex flex-col items-center justify-end h-full gap-1.5"
                         title={`${day.dateLabel}: ${formatRupiah(day.totalOmzet)} (${day.jumlahTransaksi} transaksi)`}
                       >
-                        <span className="text-[10px] font-medium text-[#5F637A] tabular-nums hidden sm:inline">
+                        <span className="text-[10px] font-medium text-gray-500 tabular-nums hidden sm:inline">
                           {day.totalOmzet > 0
                             ? `${Math.round(day.totalOmzet / 1000)}rb`
                             : "0"}
@@ -260,8 +230,8 @@ export default function DashboardOverviewClient({ initialData }) {
                 <div className="grid grid-cols-7 gap-2 sm:gap-3 pt-2 text-center">
                   {tren7Hari.map((day) => (
                     <div key={day.dateKey} className="min-w-0">
-                      <p className="text-xs font-semibold text-[#131523]">{day.dayLabel}</p>
-                      <p className="text-[10px] text-[#5F637A] truncate">{day.dateLabel}</p>
+                      <p className="text-xs font-semibold text-gray-900">{day.dayLabel}</p>
+                      <p className="text-[10px] text-gray-500 truncate">{day.dateLabel}</p>
                     </div>
                   ))}
                 </div>
@@ -272,14 +242,9 @@ export default function DashboardOverviewClient({ initialData }) {
           {/* Top 5 Barang Terlaris */}
           <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
             <div className="px-5 py-4 border-b border-[#EEEEEE] flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-[15px] font-bold text-[#131523]">
-                  5 Barang Terlaris
-                </h2>
-                <p className="text-xs text-[#5F637A] mt-0.5">
-                  Peringkat produk berdasarkan total kuantitas terjual
-                </p>
-              </div>
+              <h2 className="text-[15px] font-bold text-[#131523]">
+                5 Barang Terlaris
+              </h2>
               <Link
                 href="/dashboard/laporan"
                 className="inline-flex items-center gap-1 min-h-[36px] text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
@@ -290,16 +255,13 @@ export default function DashboardOverviewClient({ initialData }) {
             </div>
 
             {topProduk.length === 0 ? (
-              <EmptyState
-                title="Belum ada produk terjual"
-                description="Peringkat barang terlaris akan muncul setelah transaksi penjualan berlangsung."
-              />
+              <EmptyState title="Belum ada produk terjual" />
             ) : (
               <ul className="divide-y divide-[#F3F4F8]">
                 {topProduk.map((item) => (
                   <li
                     key={item.id_barang}
-                    className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFD]"
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFD]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
@@ -313,7 +275,7 @@ export default function DashboardOverviewClient({ initialData }) {
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="text-sm font-semibold text-[#131523] truncate">
+                          <p className="text-sm font-semibold text-gray-900 truncate">
                             {item.nama_barang}
                           </p>
                           {item.is_konsinyasi ? (
@@ -322,13 +284,13 @@ export default function DashboardOverviewClient({ initialData }) {
                             </Badge>
                           ) : null}
                         </div>
-                        <p className="text-xs text-[#5F637A] tabular-nums mt-0.5">
+                        <p className="text-xs text-gray-500 tabular-nums mt-0.5">
                           {item.totalTerjual} {item.satuan} terjual &bull; Sisa stok: {item.stok}{" "}
                           {item.satuan}
                         </p>
                       </div>
                     </div>
-                    <p className="text-sm font-bold text-[#166534] tabular-nums text-right shrink-0">
+                    <p className="text-sm font-semibold text-gray-900 tabular-nums text-right shrink-0">
                       {formatRupiah(item.totalOmzet)}
                     </p>
                   </li>
@@ -341,15 +303,10 @@ export default function DashboardOverviewClient({ initialData }) {
         <div className="xl:col-span-5 space-y-5">
           {/* Peringatan Stok Menipis */}
           <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#EEEEEE] flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-[15px] font-bold text-[#131523]">
-                  Peringatan Stok Menipis
-                </h2>
-                <p className="text-xs text-[#5F637A] mt-0.5">
-                  Produk dengan sisa stok di bawah atau sama dengan batas minimum
-                </p>
-              </div>
+            <div className="px-5 py-3.5 border-b border-[#EEEEEE] flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[15px] font-bold text-[#131523]">
+                Peringatan Stok Menipis
+              </h2>
               <Link
                 href="/dashboard/barang"
                 className="inline-flex items-center gap-1 min-h-[36px] text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
@@ -360,38 +317,30 @@ export default function DashboardOverviewClient({ initialData }) {
             </div>
 
             {stokMenipis.length === 0 ? (
-              <div className="p-6 text-center space-y-2">
-                <p className="text-sm font-semibold text-[#166534]">
-                  Semua persediaan barang dalam kondisi aman
-                </p>
-                <p className="text-xs text-[#5F637A]">
-                  Tidak ada produk aktif yang berada di bawah batas stok minimum.
-                </p>
+              <div className="px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
+                <span className="text-gray-600">
+                  Semua stok produk aman di atas batas minimum.
+                </span>
+                <span className="font-medium text-gray-900 tabular-nums shrink-0">
+                  {kpi.totalProdukAktif} SKU
+                </span>
               </div>
             ) : (
               <ul className="divide-y divide-[#F3F4F8]">
                 {stokMenipis.map((item) => (
                   <li
                     key={item.id_barang}
-                    className="px-5 py-3 flex items-center justify-between gap-3 bg-[#FFFDFD]"
+                    className="px-5 py-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            item.is_stok_habis ? "bg-[#B91C1C]" : "bg-[#B45309]"
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <p className="text-sm font-semibold text-[#131523] truncate">
-                          {item.nama_barang}
-                        </p>
-                      </div>
-                      <p className="text-xs text-[#5F637A] tabular-nums mt-0.5">
+                      <p className="text-sm font-semibold text-gray-900 truncate">
+                        {item.nama_barang}
+                      </p>
+                      <p className="text-xs text-gray-500 tabular-nums mt-0.5">
                         Sisa{" "}
                         <span
-                          className={`font-bold ${
-                            item.is_stok_habis ? "text-[#B91C1C]" : "text-[#9A4205]"
+                          className={`font-semibold ${
+                            item.is_stok_habis ? "text-red-700" : "text-amber-700"
                           }`}
                         >
                           {item.stok} {item.satuan}
@@ -412,9 +361,9 @@ export default function DashboardOverviewClient({ initialData }) {
             )}
           </div>
 
-          {/* Ringkasan Shift & Petugas */}
+          {/* Status Shift & Petugas Terpadu (Tanpa Duplikasi) */}
           <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#EEEEEE] flex flex-wrap items-center justify-between gap-2">
+            <div className="px-5 py-3.5 border-b border-[#EEEEEE] flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[15px] font-bold text-[#131523]">
                 Status Shift &amp; Petugas
               </h2>
@@ -427,86 +376,57 @@ export default function DashboardOverviewClient({ initialData }) {
               </Link>
             </div>
 
-            <div className="p-5 space-y-4">
-              {shiftAktif.length === 0 ? (
-                <div className="rounded-lg bg-[#F8F9FC] border border-[#E5E7EB] px-4 py-3 text-xs text-[#5F637A]">
-                  Belum ada shift kasir yang sedang aktif saat ini.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-xs font-bold text-[#5F637A]">Shift Sedang Bertugas</p>
-                  <ul className="space-y-2">
-                    {shiftAktif.map((shift) => (
-                      <li
-                        key={shift.id_shift}
-                        className="rounded-lg bg-[#F8F9FC] border border-[#E5E7EB] px-3.5 py-2.5 space-y-1 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-[#131523] truncate">
-                            {shift.user?.nama_lengkap || "Kasir"}
-                          </span>
-                          <Badge pill tone="green" className="px-2 py-0.5 text-[10px]">
-                            AKTIF &bull; {formatShortTime(shift.waktu_buka)}
-                          </Badge>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 text-[#5F637A] tabular-nums">
-                          <span>{shift.jumlah_transaksi} transaksi</span>
-                          <span className="font-semibold text-[#166534]">
-                            Tunai {formatRupiah(shift.total_penjualan_tunai)}
-                          </span>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+            {daftarPetugas.length === 0 ? (
+              <div className="px-5 py-4 text-xs text-gray-500">
+                Belum ada akun petugas terdaftar.
+              </div>
+            ) : (
+              <ul className="divide-y divide-[#F3F4F8]">
+                {daftarPetugas.map((akun) => {
+                  let statusTone = "neutral";
+                  let statusLabel = "Siap";
 
-              <div className="space-y-2">
-                <p className="text-xs font-bold text-[#5F637A]">Petugas Terdaftar</p>
-                {daftarPetugas.length === 0 ? (
-                  <p className="text-xs text-[#5F637A]">Belum ada akun petugas.</p>
-                ) : (
-                  <ul className="divide-y divide-[#F3F4F8] border border-[#E5E7EB] rounded-lg">
-                    {daftarPetugas.map((akun) => (
-                      <li
-                        key={akun.id_user}
-                        className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-semibold text-[#131523] truncate">
+                  if (!akun.is_active) {
+                    statusTone = "red";
+                    statusLabel = "Nonaktif";
+                  } else if (akun.role === "OWNER") {
+                    statusTone = "amber";
+                    statusLabel = "Owner";
+                  } else if (akun.sedangShift) {
+                    statusTone = "green";
+                    statusLabel = "Bertugas";
+                  }
+
+                  return (
+                    <li
+                      key={akun.id_user}
+                      className="px-5 py-3 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 truncate">
                             {akun.nama_lengkap}
                           </p>
-                          <p className="font-mono text-[11px] text-[#4353C9] truncate">
+                          <span className="font-mono text-xs text-gray-500 shrink-0">
                             @{akun.username}
+                          </span>
+                        </div>
+                        {akun.activeShift ? (
+                          <p className="text-xs text-gray-500 tabular-nums mt-0.5 truncate">
+                            Shift {formatShortTime(akun.activeShift.waktu_buka)} &bull; Tunai{" "}
+                            {formatRupiah(akun.activeShift.total_penjualan_tunai)} (
+                            {akun.activeShift.jumlah_transaksi} trx)
                           </p>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Badge
-                            tone={akun.role === "OWNER" ? "amber" : "indigo"}
-                            className="px-2 py-0.5 text-[10px]"
-                          >
-                            {akun.role}
-                          </Badge>
-                          {!akun.is_active ? (
-                            <Badge pill tone="red" className="px-2 py-0.5 text-[10px]">
-                              Nonaktif
-                            </Badge>
-                          ) : akun.sedangShift ? (
-                            <Badge pill tone="green" className="px-2 py-0.5 text-[10px]">
-                              Bertugas
-                            </Badge>
-                          ) : (
-                            <Badge pill tone="neutral" className="px-2 py-0.5 text-[10px]">
-                              Siap
-                            </Badge>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
+                        ) : null}
+                      </div>
+                      <Badge pill tone={statusTone} className="shrink-0">
+                        {statusLabel}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         </div>
       </section>
@@ -514,14 +434,9 @@ export default function DashboardOverviewClient({ initialData }) {
       {/* Transaksi Penjualan Terbaru */}
       <section className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
         <div className="px-5 py-4 border-b border-[#EEEEEE] flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[15px] font-bold text-[#131523]">
-              Transaksi Penjualan Terbaru
-            </h2>
-            <p className="text-xs text-[#5F637A] mt-0.5">
-              Daftar transaksi terakhir yang tercatat di meja kasir
-            </p>
-          </div>
+          <h2 className="text-[15px] font-bold text-[#131523]">
+            Transaksi Penjualan Terbaru
+          </h2>
           <Link
             href="/dashboard/laporan"
             className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
@@ -554,16 +469,16 @@ export default function DashboardOverviewClient({ initialData }) {
                 <tbody className="divide-y divide-[#F3F4F8] text-sm">
                   {transaksiTerbaru.map((tx) => (
                     <tr key={tx.id_transaksi} className="hover:bg-[#FAFAFD]">
-                      <td className="py-3.5 px-5 font-mono text-xs font-semibold text-[#4353C9] whitespace-nowrap">
+                      <td className="py-3.5 px-5 font-mono text-xs text-gray-700 whitespace-nowrap">
                         {tx.no_faktur}
                       </td>
-                      <td className="py-3.5 px-5 text-xs text-[#5F637A] whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-xs text-gray-500 whitespace-nowrap">
                         {formatDate(tx.tanggal_transaksi)}
                       </td>
-                      <td className="py-3.5 px-5 text-sm text-[#131523]">
+                      <td className="py-3.5 px-5 text-sm text-gray-900">
                         {tx.user?.nama_lengkap || "-"}
                       </td>
-                      <td className="py-3.5 px-5 text-right tabular-nums text-[#374151] whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-right tabular-nums text-gray-700 whitespace-nowrap">
                         {tx.jumlah_item} item
                       </td>
                       <td className="py-3.5 px-5 whitespace-nowrap">
@@ -579,7 +494,7 @@ export default function DashboardOverviewClient({ initialData }) {
                           {tx.metode_pembayaran}
                         </Badge>
                       </td>
-                      <td className="py-3.5 px-5 text-right tabular-nums font-bold text-[#131523] whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">
                         {formatRupiah(tx.total_harga)}
                       </td>
                       <td className="py-3.5 px-5 whitespace-nowrap">
@@ -597,14 +512,14 @@ export default function DashboardOverviewClient({ initialData }) {
               {transaksiTerbaru.map((tx) => (
                 <li key={tx.id_transaksi} className="p-4 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-[#4353C9]">
+                    <span className="font-mono text-xs text-gray-700">
                       {tx.no_faktur}
                     </span>
-                    <span className="text-sm font-bold text-[#131523] tabular-nums">
+                    <span className="text-sm font-semibold text-gray-900 tabular-nums">
                       {formatRupiah(tx.total_harga)}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5F637A]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
                     <span>
                       {tx.user?.nama_lengkap || "-"} &bull; {tx.jumlah_item} item
                     </span>
@@ -620,7 +535,7 @@ export default function DashboardOverviewClient({ initialData }) {
                       {tx.metode_pembayaran}
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-[#5F637A]">{formatDate(tx.tanggal_transaksi)}</p>
+                  <p className="text-[11px] text-gray-500">{formatDate(tx.tanggal_transaksi)}</p>
                 </li>
               ))}
             </ul>

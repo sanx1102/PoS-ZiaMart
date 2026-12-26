@@ -15,6 +15,13 @@ export function parsePositiveIntId(rawId, entityLabel = "ID data") {
 }
 
 export function handleApiError(error, fallbackMessage, logContext) {
+  if (
+    error?.digest === "HANGING_PROMISE_REJECTION" ||
+    error?.digest === "NEXT_REDIRECT" ||
+    error?.digest === "NEXT_HTTP_ERROR_FALLBACK;404"
+  ) {
+    throw error;
+  }
   if (error instanceof ServiceError) {
     return Response.json({ message: error.message }, { status: error.status });
   }

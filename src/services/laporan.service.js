@@ -203,7 +203,7 @@ export async function getDashboardRingkasan() {
     }),
     prisma.user.findMany({
       orderBy: [{ role: "asc" }, { created_at: "desc" }],
-      take: 6,
+      take: 8,
       select: {
         id_user: true,
         nama_lengkap: true,
@@ -212,7 +212,14 @@ export async function getDashboardRingkasan() {
         is_active: true,
         shifts: {
           where: { status: "AKTIF" },
-          select: { id_shift: true, waktu_buka: true },
+          orderBy: { waktu_buka: "desc" },
+          take: 1,
+          select: {
+            id_shift: true,
+            waktu_buka: true,
+            total_penjualan_tunai: true,
+            _count: { select: { transaksis: true } },
+          },
         },
       },
     }),
@@ -334,14 +341,25 @@ export async function getDashboardRingkasan() {
     user: tx.user,
   }));
 
-  const daftarPetugas = daftarPetugasRows.map((akun) => ({
-    id_user: akun.id_user,
-    nama_lengkap: akun.nama_lengkap,
-    username: akun.username,
-    role: akun.role,
-    is_active: akun.is_active,
-    sedangShift: akun.shifts.length > 0,
-  }));
+  const daftarPetugas = daftarPetugasRows.map((akun) => {
+    const active = akun.shifts[0] || null;
+    return {
+      id_user: akun.id_user,
+      nama_lengkap: akun.nama_lengkap,
+      username: akun.username,
+      role: akun.role,
+      is_active: akun.is_active,
+      sedangShift: Boolean(active),
+      activeShift: active
+        ? {
+            id_shift: active.id_shift,
+            waktu_buka: active.waktu_buka.toISOString(),
+            total_penjualan_tunai: decimalToSafeNumber(active.total_penjualan_tunai),
+            jumlah_transaksi: active._count?.transaksis ?? 0,
+          }
+        : null,
+    };
+  });
 
   return {
     kpi: {

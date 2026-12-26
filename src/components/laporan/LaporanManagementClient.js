@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Database, Download, Eye, RotateCcw } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -69,20 +69,26 @@ export default function LaporanManagementClient() {
   const [keuanganLoading, setKeuanganLoading] = useState(true);
   const [keuanganError, setKeuanganError] = useState("");
   const [keuanganNonce, setKeuanganNonce] = useState(0);
+  const keuanganReqIdRef = useRef(0);
+  const keuanganSilentRef = useRef(false);
 
   // State Tab 2: Bagi Hasil Konsinyasi
   const [idSupplierFilter, setIdSupplierFilter] = useState("");
   const [konsinyasiData, setKonsinyasiData] = useState(null);
-  const [konsinyasiLoading, setKonsinyasiLoading] = useState(false);
+  const [konsinyasiLoading, setKonsinyasiLoading] = useState(true);
   const [konsinyasiError, setKonsinyasiError] = useState("");
   const [konsinyasiNonce, setKonsinyasiNonce] = useState(0);
+  const konsinyasiReqIdRef = useRef(0);
+  const konsinyasiSilentRef = useRef(false);
 
   // State Tab 3: Riwayat Shift
   const [shiftStatusFilter, setShiftStatusFilter] = useState("ALL");
   const [shiftData, setShiftData] = useState(null);
-  const [shiftLoading, setShiftLoading] = useState(false);
+  const [shiftLoading, setShiftLoading] = useState(true);
   const [shiftError, setShiftError] = useState("");
   const [shiftNonce, setShiftNonce] = useState(0);
+  const shiftReqIdRef = useRef(0);
+  const shiftSilentRef = useRef(false);
 
   // State Modal Detail / Void Transaksi
   const [selectedTx, setSelectedTx] = useState(null);
@@ -101,41 +107,87 @@ export default function LaporanManagementClient() {
     setToast({ message: "", tone: "success" });
   }, []);
 
-  function applyDatePreset(nextPreset) {
+  function handlePresetClick(nextPreset) {
     const range = getPresetRange(nextPreset);
+    const isSameRange = range.startDate === startDate && range.endDate === endDate;
     setPreset(nextPreset);
-    setStartDate(range.startDate);
-    setEndDate(range.endDate);
+
+    if (activeTab === "keuangan") {
+      if (isSameRange && !keuanganError && keuanganData !== null) {
+        // Silent refresh tanpa mengosongkan layar saat filter tanggal sama.
+        keuanganSilentRef.current = true;
+        setKeuanganNonce((n) => n + 1);
+        return;
+      }
+      keuanganSilentRef.current = false;
+      setKeuanganError("");
+      setKeuanganLoading(true);
+      if (isSameRange) {
+        setKeuanganNonce((n) => n + 1);
+      } else {
+        setStartDate(range.startDate);
+        setEndDate(range.endDate);
+      }
+      return;
+    }
+
+    if (activeTab === "konsinyasi") {
+      if (isSameRange && !konsinyasiError && konsinyasiData !== null) {
+        konsinyasiSilentRef.current = true;
+        setKonsinyasiNonce((n) => n + 1);
+        return;
+      }
+      konsinyasiSilentRef.current = false;
+      setKonsinyasiError("");
+      setKonsinyasiLoading(true);
+      if (isSameRange) {
+        setKonsinyasiNonce((n) => n + 1);
+      } else {
+        setStartDate(range.startDate);
+        setEndDate(range.endDate);
+      }
+    }
   }
 
   // Muat data Keuangan & Penjualan saat tab aktif
   useEffect(() => {
     if (activeTab !== "keuangan") return undefined;
+
     const controller = new AbortController();
+    const requestId = ++keuanganReqIdRef.current;
+    keuanganSilentRef.current = false;
+
     const params = new URLSearchParams({
       startDate,
       endDate,
       metode: metodeFilter,
     });
 
-    fetch(`/api/laporan/keuangan?${params.toString()}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        const data = await res.json();
+    (async () => {
+      try {
+        const res = await fetch(`/api/laporan/keuangan?${params.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const data = await res.json().catch(() => null);
         if (!res.ok) {
           throw new Error(data?.message || "Gagal memuat laporan keuangan.");
         }
-        setKeuanganData(data);
-        setKeuanganError("");
-        setKeuanganLoading(false);
-      })
-      .catch((err) => {
+        if (requestId === keuanganReqIdRef.current) {
+          setKeuanganData(data);
+          setKeuanganError("");
+        }
+      } catch (err) {
         if (err?.name === "AbortError") return;
-        setKeuanganError(err?.message || "Gagal memuat laporan keuangan.");
-        setKeuanganLoading(false);
-      });
+        if (requestId === keuanganReqIdRef.current) {
+          setKeuanganError(err?.message || "Gagal memuat laporan keuangan.");
+        }
+      } finally {
+        if (requestId === keuanganReqIdRef.current) {
+          setKeuanganLoading(false);
+        }
+      }
+    })();
 
     return () => controller.abort();
   }, [activeTab, startDate, endDate, metodeFilter, keuanganNonce]);
@@ -143,7 +195,11 @@ export default function LaporanManagementClient() {
   // Muat data Konsinyasi saat tab aktif
   useEffect(() => {
     if (activeTab !== "konsinyasi") return undefined;
+
     const controller = new AbortController();
+    const requestId = ++konsinyasiReqIdRef.current;
+    konsinyasiSilentRef.current = false;
+
     const params = new URLSearchParams({
       startDate,
       endDate,
@@ -152,24 +208,31 @@ export default function LaporanManagementClient() {
       params.set("id_supplier", idSupplierFilter);
     }
 
-    fetch(`/api/laporan/konsinyasi?${params.toString()}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        const data = await res.json();
+    (async () => {
+      try {
+        const res = await fetch(`/api/laporan/konsinyasi?${params.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const data = await res.json().catch(() => null);
         if (!res.ok) {
           throw new Error(data?.message || "Gagal memuat laporan bagi hasil konsinyasi.");
         }
-        setKonsinyasiData(data);
-        setKonsinyasiError("");
-        setKonsinyasiLoading(false);
-      })
-      .catch((err) => {
+        if (requestId === konsinyasiReqIdRef.current) {
+          setKonsinyasiData(data);
+          setKonsinyasiError("");
+        }
+      } catch (err) {
         if (err?.name === "AbortError") return;
-        setKonsinyasiError(err?.message || "Gagal memuat laporan bagi hasil konsinyasi.");
-        setKonsinyasiLoading(false);
-      });
+        if (requestId === konsinyasiReqIdRef.current) {
+          setKonsinyasiError(err?.message || "Gagal memuat laporan bagi hasil konsinyasi.");
+        }
+      } finally {
+        if (requestId === konsinyasiReqIdRef.current) {
+          setKonsinyasiLoading(false);
+        }
+      }
+    })();
 
     return () => controller.abort();
   }, [activeTab, startDate, endDate, idSupplierFilter, konsinyasiNonce]);
@@ -177,30 +240,41 @@ export default function LaporanManagementClient() {
   // Muat data Riwayat Shift saat tab aktif
   useEffect(() => {
     if (activeTab !== "shift") return undefined;
+
     const controller = new AbortController();
+    const requestId = ++shiftReqIdRef.current;
+    shiftSilentRef.current = false;
+
     const params = new URLSearchParams({
       status: shiftStatusFilter,
       limit: "50",
     });
 
-    fetch(`/api/shift?${params.toString()}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        const data = await res.json();
+    (async () => {
+      try {
+        const res = await fetch(`/api/shift?${params.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const data = await res.json().catch(() => null);
         if (!res.ok) {
           throw new Error(data?.message || "Gagal memuat riwayat shift kasir.");
         }
-        setShiftData(data);
-        setShiftError("");
-        setShiftLoading(false);
-      })
-      .catch((err) => {
+        if (requestId === shiftReqIdRef.current) {
+          setShiftData(data);
+          setShiftError("");
+        }
+      } catch (err) {
         if (err?.name === "AbortError") return;
-        setShiftError(err?.message || "Gagal memuat riwayat shift kasir.");
-        setShiftLoading(false);
-      });
+        if (requestId === shiftReqIdRef.current) {
+          setShiftError(err?.message || "Gagal memuat riwayat shift kasir.");
+        }
+      } finally {
+        if (requestId === shiftReqIdRef.current) {
+          setShiftLoading(false);
+        }
+      }
+    })();
 
     return () => controller.abort();
   }, [activeTab, shiftStatusFilter, shiftNonce]);
@@ -283,6 +357,35 @@ export default function LaporanManagementClient() {
     setTxModalOpen(true);
   }
 
+  function handleTabChange(nextTab) {
+    if (nextTab === activeTab) return;
+
+    if (nextTab === "keuangan") {
+      if (keuanganData === null || keuanganError) {
+        setKeuanganError("");
+        setKeuanganLoading(true);
+      } else {
+        keuanganSilentRef.current = true;
+      }
+    } else if (nextTab === "konsinyasi") {
+      if (konsinyasiData === null || konsinyasiError) {
+        setKonsinyasiError("");
+        setKonsinyasiLoading(true);
+      } else {
+        konsinyasiSilentRef.current = true;
+      }
+    } else if (nextTab === "shift") {
+      if (shiftData === null || shiftError) {
+        setShiftError("");
+        setShiftLoading(true);
+      } else {
+        shiftSilentRef.current = true;
+      }
+    }
+
+    setActiveTab(nextTab);
+  }
+
   const tabs = [
     { id: "keuangan", label: "Keuangan & Penjualan" },
     { id: "konsinyasi", label: "Bagi Hasil Konsinyasi" },
@@ -361,13 +464,7 @@ export default function LaporanManagementClient() {
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => {
-                  if (tab.id === activeTab) return;
-                  if (tab.id === "keuangan") setKeuanganLoading(true);
-                  if (tab.id === "konsinyasi") setKonsinyasiLoading(true);
-                  if (tab.id === "shift") setShiftLoading(true);
-                  setActiveTab(tab.id);
-                }}
+                onClick={() => handleTabChange(tab.id)}
                 className={`relative py-3.5 text-sm font-medium whitespace-nowrap transition-colors shrink-0 ${
                   isActive
                     ? "text-[#4353C9] font-semibold"
@@ -401,11 +498,7 @@ export default function LaporanManagementClient() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => {
-                        if (activeTab === "keuangan") setKeuanganLoading(true);
-                        if (activeTab === "konsinyasi") setKonsinyasiLoading(true);
-                        applyDatePreset(item.id);
-                      }}
+                      onClick={() => handlePresetClick(item.id)}
                       className={`h-11 sm:h-9 px-3 rounded-lg text-xs font-semibold transition-colors ${
                         selected
                           ? "bg-[#4353C9] text-white"
@@ -431,10 +524,16 @@ export default function LaporanManagementClient() {
                   value={startDate}
                   onChange={(e) => {
                     const val = e.target.value;
-                    if (!val) return;
+                    if (!val || val === startDate) return;
                     setPreset("kustom");
-                    if (activeTab === "keuangan") setKeuanganLoading(true);
-                    if (activeTab === "konsinyasi") setKonsinyasiLoading(true);
+                    if (activeTab === "keuangan") {
+                      setKeuanganError("");
+                      setKeuanganLoading(true);
+                    }
+                    if (activeTab === "konsinyasi") {
+                      setKonsinyasiError("");
+                      setKonsinyasiLoading(true);
+                    }
                     setStartDate(val);
                     if (val > endDate) {
                       setEndDate(val);
@@ -458,10 +557,16 @@ export default function LaporanManagementClient() {
                   min={startDate}
                   onChange={(e) => {
                     const val = e.target.value;
-                    if (!val) return;
+                    if (!val || val === endDate) return;
                     setPreset("kustom");
-                    if (activeTab === "keuangan") setKeuanganLoading(true);
-                    if (activeTab === "konsinyasi") setKonsinyasiLoading(true);
+                    if (activeTab === "keuangan") {
+                      setKeuanganError("");
+                      setKeuanganLoading(true);
+                    }
+                    if (activeTab === "konsinyasi") {
+                      setKonsinyasiError("");
+                      setKonsinyasiLoading(true);
+                    }
                     setEndDate(val);
                   }}
                   className={CONTROL_CLASS}
@@ -480,8 +585,11 @@ export default function LaporanManagementClient() {
                     id="laporan-metode-filter"
                     value={metodeFilter}
                     onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === metodeFilter) return;
+                      setKeuanganError("");
                       setKeuanganLoading(true);
-                      setMetodeFilter(e.target.value);
+                      setMetodeFilter(val);
                     }}
                     className={CONTROL_CLASS}
                   >
@@ -503,8 +611,11 @@ export default function LaporanManagementClient() {
                     id="laporan-supplier-filter"
                     value={idSupplierFilter}
                     onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === idSupplierFilter) return;
+                      setKonsinyasiError("");
                       setKonsinyasiLoading(true);
-                      setIdSupplierFilter(e.target.value);
+                      setIdSupplierFilter(val);
                     }}
                     className={CONTROL_CLASS}
                   >
@@ -541,6 +652,18 @@ export default function LaporanManagementClient() {
                   key={item.id}
                   type="button"
                   onClick={() => {
+                    if (shiftStatusFilter === item.id) {
+                      if (!shiftError && shiftData !== null) {
+                        shiftSilentRef.current = true;
+                        setShiftNonce((n) => n + 1);
+                      } else {
+                        setShiftError("");
+                        setShiftLoading(true);
+                        setShiftNonce((n) => n + 1);
+                      }
+                      return;
+                    }
+                    setShiftError("");
                     setShiftLoading(true);
                     setShiftStatusFilter(item.id);
                   }}
@@ -563,16 +686,19 @@ export default function LaporanManagementClient() {
 
         {/* Konten Tab 1: Keuangan & Penjualan */}
         {activeTab === "keuangan" ? (
-          keuanganLoading ? (
+          keuanganLoading && keuanganData === null ? (
             <LoadingState message="Menghitung laporan keuangan dan penjualan..." />
           ) : keuanganError ? (
             <ErrorState
               message={keuanganError}
               onRetry={() => {
+                setKeuanganError("");
                 setKeuanganLoading(true);
                 setKeuanganNonce((n) => n + 1);
               }}
             />
+          ) : keuanganLoading ? (
+            <LoadingState message="Menghitung laporan keuangan dan penjualan..." />
           ) : (
             <div className="p-4 sm:p-6 space-y-6">
               {/* Kartu Ringkasan Keuangan */}
@@ -874,16 +1000,19 @@ export default function LaporanManagementClient() {
 
         {/* Konten Tab 2: Bagi Hasil Konsinyasi */}
         {activeTab === "konsinyasi" ? (
-          konsinyasiLoading ? (
+          konsinyasiLoading && konsinyasiData === null ? (
             <LoadingState message="Menghitung bagi hasil produk konsinyasi..." />
           ) : konsinyasiError ? (
             <ErrorState
               message={konsinyasiError}
               onRetry={() => {
+                setKonsinyasiError("");
                 setKonsinyasiLoading(true);
                 setKonsinyasiNonce((n) => n + 1);
               }}
             />
+          ) : konsinyasiLoading ? (
+            <LoadingState message="Menghitung bagi hasil produk konsinyasi..." />
           ) : (
             <div className="p-4 sm:p-6 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1069,16 +1198,19 @@ export default function LaporanManagementClient() {
 
         {/* Konten Tab 3: Riwayat Shift */}
         {activeTab === "shift" ? (
-          shiftLoading ? (
+          shiftLoading && shiftData === null ? (
             <LoadingState message="Memuat riwayat shift kasir..." />
           ) : shiftError ? (
             <ErrorState
               message={shiftError}
               onRetry={() => {
+                setShiftError("");
                 setShiftLoading(true);
                 setShiftNonce((n) => n + 1);
               }}
             />
+          ) : shiftLoading ? (
+            <LoadingState message="Memuat riwayat shift kasir..." />
           ) : shifts.length === 0 ? (
             <EmptyState
               title="Belum ada riwayat shift kasir"
@@ -1261,6 +1393,7 @@ export default function LaporanManagementClient() {
           setTxModalOpen(false);
           setSelectedTx(null);
           setToast({ message, tone: "success" });
+          setKeuanganError("");
           setKeuanganLoading(true);
           setKeuanganNonce((n) => n + 1);
           setKonsinyasiNonce((n) => n + 1);

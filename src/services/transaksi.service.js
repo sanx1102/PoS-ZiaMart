@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { parsePositiveIntId, ServiceError } from "@/lib/service-error";
@@ -506,4 +507,116 @@ export async function getTransaksiDetail({ idTransaksi, user } = {}) {
   }
 
   return serializeTransaksi(row, { includeHargaModal });
+}
+
+export async function voidTransaksi({ idTransaksi, ownerUser, password } = {}) {
+  const parsedId = parsePositiveIntId(idTransaksi, "ID transaksi");
+
+  if (!ownerUser || ownerUser.role !== "OWNER") {
+    throw new ServiceError("Hanya Owner yang berhak membatalkan transaksi.", 403);
+  }
+
+  const rawPassword = typeof password === "string" ? password : "";
+  if (!rawPassword) {
+    throw new ServiceError(
+      "Kata sandi Owner wajib diisi untuk konfirmasi pembatalan transaksi.",
+      400
+    );
+  }
+
+  const dbOwner = await prisma.user.findUnique({
+    where: { id_user: ownerUser.id_user },
+    select: {
+      id_user: true,
+      password: true,
+      role: true,
+      is_active: true,
+    },
+  });
+
+  if (!dbOwner || !dbOwner.is_active || dbOwner.role !== "OWNER") {
+    throw new ServiceError("Akun Owner tidak valid atau sudah dinonaktifkan.", 403);
+  }
+
+  const passwordMatch = await bcrypt.compare(rawPassword, dbOwner.password);
+  if (!passwordMatch) {
+    throw new ServiceError("Kata sandi Owner tidak sesuai. Pembatalan transaksi ditolak.", 403);
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const transaksi = await tx.transaksi.findUnique({
+      where: { id_transaksi: parsedId },
+      include: {
+        detail_transaksis: {
+          select: {
+            id_barang: true,
+            jumlah: true,
+          },
+        },
+        shift: {
+          select: {
+            id_shift: true,
+            status: true,
+            saldo_awal: true,
+            total_penjualan_tunai: true,
+            saldo_fisik: true,
+          },
+        },
+      },
+    });
+
+    if (!transaksi) {
+      throw new ServiceError("Transaksi tidak ditemukan atau sudah dibatalkan.", 404);
+    }
+
+    const restoreMap = new Map();
+    for (const detail of transaksi.detail_transaksis) {
+      restoreMap.set(detail.id_barang, (restoreMap.get(detail.id_barang) || 0) + detail.jumlah);
+    }
+
+    for (const [idBarang, qty] of restoreMap.entries()) {
+      await tx.barang.update({
+        where: { id_barang: idBarang },
+        data: {
+          stok: { increment: qty },
+        },
+      });
+    }
+
+    if (transaksi.metode_pembayaran === "Tunai" && transaksi.shift) {
+      const currentTunaiDec = new Prisma.Decimal(transaksi.shift.total_penjualan_tunai ?? 0);
+      const txTotalDec = new Prisma.Decimal(transaksi.total_harga ?? 0);
+      const nextTunaiDec = Prisma.Decimal.max(
+        new Prisma.Decimal(0),
+        currentTunaiDec.minus(txTotalDec)
+      );
+
+      const shiftUpdateData = {
+        total_penjualan_tunai: nextTunaiDec,
+      };
+
+      if (transaksi.shift.status === "TUTUP" && transaksi.shift.saldo_fisik !== null) {
+        const saldoAwalDec = new Prisma.Decimal(transaksi.shift.saldo_awal ?? 0);
+        const saldoFisikDec = new Prisma.Decimal(transaksi.shift.saldo_fisik);
+        shiftUpdateData.selisih = saldoFisikDec.minus(saldoAwalDec.plus(nextTunaiDec));
+      }
+
+      await tx.shift.update({
+        where: { id_shift: transaksi.id_shift },
+        data: shiftUpdateData,
+      });
+    }
+
+    await tx.transaksi.delete({
+      where: { id_transaksi: transaksi.id_transaksi },
+    });
+
+    return {
+      id_transaksi: transaksi.id_transaksi,
+      no_faktur: transaksi.no_faktur,
+      total_harga: decimalToSafeNumber(transaksi.total_harga),
+      metode_pembayaran: transaksi.metode_pembayaran,
+      restoredItemsCount: transaksi.detail_transaksis.reduce((sum, d) => sum + d.jumlah, 0),
+    };
+  });
 }

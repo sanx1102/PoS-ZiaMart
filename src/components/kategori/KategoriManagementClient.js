@@ -5,7 +5,7 @@ import { AlertCircle, Plus, Search, ShieldAlert } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
-import FeedbackBanner from "@/components/ui/FeedbackBanner";
+import FloatingToast from "@/components/ui/FloatingToast";
 import Modal from "@/components/ui/Modal";
 
 export default function KategoriManagementClient() {
@@ -183,52 +183,37 @@ export default function KategoriManagementClient() {
 
   return (
     <div className="w-full space-y-5">
-      <FeedbackBanner message={feedback} onDismiss={() => setFeedback("")} />
+      <FloatingToast message={feedback} onDismiss={() => setFeedback("")} />
 
       {/* 3 Kartu Metrik Kategori (Data Real DB) */}
       <section
         aria-label="Ringkasan Statistik Kategori Barang"
         className="grid grid-cols-1 sm:grid-cols-3 gap-5"
       >
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[#5F637A]">Total Kategori</p>
-            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
-              {stats.totalKategori} Kategori
-            </p>
-          </div>
-          <Badge tone="indigo" className="px-3 py-1.5 text-[11px] font-bold shrink-0">
-            KAT
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-[#5F637A]">Total Kategori</p>
+          <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
+            {stats.totalKategori} Kategori
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[#5F637A]">Barang Terkategori</p>
-            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
-              {stats.totalBarangTerkategori} Barang
-            </p>
-          </div>
-          <Badge tone="green" className="px-3 py-1.5 text-[11px] font-bold shrink-0">
-            SKU
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-[#5F637A]">Barang Terkategori</p>
+          <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
+            {stats.totalBarangTerkategori} Barang
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[#5F637A]">Kategori Terbanyak</p>
-            <p className="text-xl font-bold text-[#131523] mt-1.5 truncate">
-              {stats.kategoriTerbanyak ? stats.kategoriTerbanyak.nama_kategori : "Belum ada produk"}
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-[#5F637A]">Kategori Terbanyak</p>
+          <p className="text-xl font-bold text-[#131523] mt-1.5 truncate">
+            {stats.kategoriTerbanyak ? stats.kategoriTerbanyak.nama_kategori : "Belum ada produk"}
+          </p>
+          {stats.kategoriTerbanyak ? (
+            <p className="text-[11px] font-semibold text-[#9A4205] mt-1 tabular-nums">
+              {stats.kategoriTerbanyak.jumlahProduk} barang terdaftar
             </p>
-            {stats.kategoriTerbanyak ? (
-              <p className="text-[11px] font-semibold text-[#9A4205] mt-1 tabular-nums">
-                {stats.kategoriTerbanyak.jumlahProduk} barang terdaftar
-              </p>
-            ) : null}
-          </div>
-          <Badge tone="amber" className="px-3 py-1.5 text-[11px] font-bold shrink-0">
-            TOP
-          </Badge>
+          ) : null}
         </div>
       </section>
 

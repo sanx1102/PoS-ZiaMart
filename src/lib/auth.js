@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import prisma from "./prisma";
 import { getSessionPayload } from "./session";
+import { computePasswordVersion } from "./session-token";
 
 export const USER_PUBLIC_SELECT = {
   id_user: true,
@@ -14,7 +15,7 @@ export const USER_PUBLIC_SELECT = {
 };
 
 /**
- * Mengambil data pengguna terautentikasi langsung dari DB (memverifikasi status aktif terbaru).
+ * Mengambil data pengguna terautentikasi langsung dari DB dan memverifikasi status aktif serta versi password.
  */
 export async function getSessionUser() {
   const payload = await getSessionPayload();
@@ -22,14 +23,23 @@ export async function getSessionUser() {
 
   const user = await prisma.user.findUnique({
     where: { id_user: Number(payload.userId) },
-    select: USER_PUBLIC_SELECT,
+    select: {
+      ...USER_PUBLIC_SELECT,
+      password: true,
+    },
   });
 
   if (!user || !user.is_active) {
     return null;
   }
 
-  return user;
+  const expectedPv = await computePasswordVersion(user.password);
+  if (!payload.pv || payload.pv !== expectedPv) {
+    return null;
+  }
+
+  const { password: _passwordHash, ...safeUser } = user;
+  return safeUser;
 }
 
 export async function requirePageAuth(allowedRoles = []) {

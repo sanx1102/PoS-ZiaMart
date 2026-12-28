@@ -1,4 +1,5 @@
 import { requireApiAuth } from "@/lib/auth";
+import { normalizeIdempotencyKey, runWithIdempotency } from "@/lib/idempotency";
 import { handleApiError } from "@/lib/service-error";
 import { listTransaksi, prosesTransaksi } from "@/services/transaksi.service";
 
@@ -26,23 +27,30 @@ export async function POST(request) {
 
   try {
     const body = await request.json();
-    const transaksi = await prosesTransaksi(
-      {
-        idUser: user.id_user,
-        idShift: body?.id_shift ?? null,
-        items: body?.items,
-        metodePembayaran: body?.metode_pembayaran,
-        totalBayar: body?.total_bayar,
-      },
-      { includeHargaModal: user.role === "OWNER" }
+    const rawKey = request.headers.get("idempotency-key") || body?.idempotency_key;
+    const idempotencyKey = normalizeIdempotencyKey(rawKey);
+    const scopeKey = idempotencyKey ? `tx:${user.id_user}:${idempotencyKey}` : null;
+
+    const { replayed, value: transaksi } = await runWithIdempotency(scopeKey, () =>
+      prosesTransaksi(
+        {
+          idUser: user.id_user,
+          idShift: body?.id_shift ?? null,
+          items: body?.items,
+          metodePembayaran: body?.metode_pembayaran,
+          totalBayar: body?.total_bayar,
+        },
+        { includeHargaModal: user.role === "OWNER" }
+      )
     );
 
     return Response.json(
       {
         transaksi,
+        replayed,
         message: `Transaksi ${transaksi.no_faktur} berhasil disimpan.`,
       },
-      { status: 201 }
+      { status: replayed ? 200 : 201 }
     );
   } catch (error) {
     return handleApiError(error, "Gagal memproses transaksi penjualan.", "POST /api/transaksi");

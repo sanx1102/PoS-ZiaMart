@@ -176,7 +176,7 @@ export default function LoginForm() {
             </div>
           </div>
 
-          <p className="text-xs text-[#5F637A] text-right">
+          <p className="text-xs text-[#5F637A] text-right text-balance">
             Lupa password? Hubungi Owner toko untuk reset akun.
           </p>
 

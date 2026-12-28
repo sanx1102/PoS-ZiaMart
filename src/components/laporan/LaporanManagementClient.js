@@ -719,7 +719,7 @@ export default function LaporanManagementClient() {
                           : "bg-[#166534]";
                     const pctColor =
                       row.persentase === 0
-                        ? "text-gray-400"
+                        ? "text-[#5F637A]"
                         : row.metode === "Transfer"
                           ? "text-[#166534]"
                           : "text-[#4353C9]";
@@ -880,7 +880,7 @@ export default function LaporanManagementClient() {
                                 <button
                                   type="button"
                                   onClick={() => openTransactionModal(tx, "detail")}
-                                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
+                                  className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[32px] lg:h-8 px-2.5 rounded-md text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
                                 >
                                   <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                                   <span>Detail</span>
@@ -888,7 +888,7 @@ export default function LaporanManagementClient() {
                                 <button
                                   type="button"
                                   onClick={() => openTransactionModal(tx, "void")}
-                                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
+                                  className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[32px] lg:h-8 px-2.5 rounded-md text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
                                 >
                                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                                   <span>Void</span>
@@ -1262,7 +1262,7 @@ export default function LaporanManagementClient() {
                               setSelectedShiftId(shift.id_shift);
                               setShiftModalOpen(true);
                             }}
-                            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
+                            className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[32px] lg:h-8 px-2.5 rounded-md text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Detail</span>

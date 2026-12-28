@@ -1,13 +1,15 @@
 import { cookies } from "next/headers";
 import {
+  computePasswordVersion,
   SESSION_COOKIE_NAME,
   SESSION_MAX_AGE_SECONDS,
   signSessionToken,
   verifySessionToken,
 } from "./session-token";
 
-export async function createSessionCookie(userId, role) {
-  const token = await signSessionToken({ userId, role });
+export async function createSessionCookie(userId, role, passwordHash = "") {
+  const pv = passwordHash ? await computePasswordVersion(passwordHash) : "";
+  const token = await signSessionToken({ userId, role, pv });
   const cookieStore = await cookies();
 
   // Offline-first HTTP di localhost/LAN tidak memakai HTTPS kecuali diaktifkan eksplisit.

@@ -178,6 +178,7 @@ export default function OwnerShell({ user, initialActiveShifts = [], children })
   const [refreshedState, setRefreshedState] = useState(null);
   const [loadingShifts, setLoadingShifts] = useState(false);
   const menuTriggerRef = useRef(null);
+  const mobileDrawerRef = useRef(null);
   const closeDrawerRef = useRef(null);
   const shiftTriggerRef = useRef(null);
   const shiftContainerRef = useRef(null);
@@ -205,17 +206,41 @@ export default function OwnerShell({ user, initialActiveShifts = [], children })
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
     const triggerEl = menuTriggerRef.current;
+    const drawerEl = mobileDrawerRef.current;
     closeDrawerRef.current?.focus();
 
     function onKeyDown(e) {
       if (e.key === "Escape") {
+        e.preventDefault();
         setMobileMenuOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !drawerEl) return;
+
+      const focusable = drawerEl.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (e.shiftKey) {
+        if (document.activeElement === first || !drawerEl.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !drawerEl.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
       }
     }
 
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown, true);
       triggerEl?.focus();
     };
   }, [mobileMenuOpen]);
@@ -273,7 +298,10 @@ export default function OwnerShell({ user, initialActiveShifts = [], children })
               aria-hidden="true"
               onClick={() => setMobileMenuOpen(false)}
             />
-            <div className="relative z-10 w-64 max-w-[85vw] h-full shadow-2xl flex flex-col bg-[#131523]">
+            <div
+              ref={mobileDrawerRef}
+              className="relative z-10 w-64 max-w-[85vw] h-full shadow-2xl flex flex-col bg-[#131523]"
+            >
               <button
                 ref={closeDrawerRef}
                 type="button"
@@ -294,25 +322,26 @@ export default function OwnerShell({ user, initialActiveShifts = [], children })
         ) : null}
 
         <div className="flex-1 min-w-0 flex flex-col">
-          <header className="h-16 bg-white border-b border-[#E5E7EB] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
-            <div className="flex items-center gap-3 min-w-0">
+          <header className="h-16 bg-white border-b border-[#E5E7EB] px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-20">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 ref={menuTriggerRef}
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-owner-nav"
-                className="lg:hidden inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-[#D1D5DB] bg-white text-sm font-semibold text-[#131523] hover:bg-[#F5F6FA]"
+                aria-label="Buka menu navigasi"
+                className="lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-2.5 sm:px-3 rounded-lg border border-[#D1D5DB] bg-white text-sm font-semibold text-[#131523] hover:bg-[#F5F6FA] shrink-0"
               >
                 <Menu className="w-4 h-4" aria-hidden="true" />
-                <span>Menu</span>
+                <span className="hidden sm:inline">Menu</span>
               </button>
-              <h1 className="text-lg sm:text-xl font-bold text-[#131523] truncate">
+              <h1 className="text-base sm:text-xl font-bold text-[#131523] truncate">
                 {pageTitle}
               </h1>
             </div>
 
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <div ref={shiftContainerRef} className="relative">
                 <button
                   ref={shiftTriggerRef}
@@ -326,8 +355,8 @@ export default function OwnerShell({ user, initialActiveShifts = [], children })
                   }}
                   className={
                     activeShifts.length > 0
-                      ? "inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-3.5 rounded-lg bg-[#E8F5E9] text-[#166534] border border-[#BBF7D0] text-xs font-semibold hover:bg-[#DCFCE7] transition-colors"
-                      : "inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-3.5 rounded-lg bg-[#F3F4F6] text-[#374151] border border-[#D1D5DB] text-xs font-semibold hover:bg-[#E5E7EB] transition-colors"
+                      ? "inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] px-2.5 sm:px-3.5 rounded-lg bg-[#E8F5E9] text-[#166534] border border-[#BBF7D0] text-xs font-semibold hover:bg-[#DCFCE7] transition-colors"
+                      : "inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] px-2.5 sm:px-3.5 rounded-lg bg-[#F3F4F6] text-[#374151] border border-[#D1D5DB] text-xs font-semibold hover:bg-[#E5E7EB] transition-colors"
                   }
                 >
                   <span
@@ -336,7 +365,10 @@ export default function OwnerShell({ user, initialActiveShifts = [], children })
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="tabular-nums">
+                  <span className="tabular-nums sm:hidden">
+                    {activeShifts.length > 0 ? `${activeShifts.length} Aktif` : "Tutup"}
+                  </span>
+                  <span className="tabular-nums hidden sm:inline">
                     {activeShifts.length > 0
                       ? `${activeShifts.length} Shift Aktif`
                       : "Shift Tutup"}

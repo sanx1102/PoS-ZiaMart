@@ -523,11 +523,15 @@ export async function restockBarang(idBarang, { qtyMasuk }, { includeHargaModal 
   const updated = await prisma.$transaction(async (tx) => {
     const existing = await tx.barang.findUnique({
       where: { id_barang: targetId },
-      select: { id_barang: true, is_active: true },
+      select: { id_barang: true, stok: true, is_active: true },
     });
 
     if (!existing || !existing.is_active) {
       throw new ServiceError("Data barang tidak ditemukan atau sudah dinonaktifkan.", 404);
+    }
+
+    if (existing.stok + qty > 2147483647) {
+      throw new ServiceError("Total stok melebihi batas maksimum sistem.", 400);
     }
 
     return tx.barang.update({

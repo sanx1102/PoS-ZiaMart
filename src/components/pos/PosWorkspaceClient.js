@@ -53,6 +53,7 @@ export default function PosWorkspaceClient({
   const [catalogError, setCatalogError] = useState("");
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [remoteSearch, setRemoteSearch] = useState({ query: "", items: [] });
   const [selectedTab, setSelectedTab] = useState("SEMUA");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -298,10 +299,54 @@ export default function PosWorkspaceClient({
     setCart([]);
   }
 
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) return undefined;
+
+    const queryLower = trimmed.toLowerCase();
+    const localCount = barangs.filter(
+      (item) =>
+        item.nama_barang.toLowerCase().includes(queryLower) ||
+        (item.barcode && item.barcode.toLowerCase().includes(queryLower))
+    ).length;
+
+    if (barangs.length < 100 && localCount > 0) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/barang?search=${encodeURIComponent(trimmed)}&limit=50`,
+          { cache: "no-store", signal: controller.signal }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        setRemoteSearch({ query: queryLower, items: data?.barangs || [] });
+      } catch {
+        // Abaikan pembatalan abort atau gangguan pencarian jarak jauh.
+      }
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, barangs]);
+
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
+    const sourceMap = new Map(barangs.map((item) => [item.id_barang, item]));
+    if (query && remoteSearch.query === query) {
+      for (const remoteItem of remoteSearch.items) {
+        if (!sourceMap.has(remoteItem.id_barang)) {
+          sourceMap.set(remoteItem.id_barang, remoteItem);
+        }
+      }
+    }
 
-    const list = barangs.filter((item) => {
+    const list = Array.from(sourceMap.values()).filter((item) => {
       if (selectedTab === "KONSINYASI" && !item.is_konsinyasi) {
         return false;
       }
@@ -331,7 +376,7 @@ export default function PosWorkspaceClient({
     }
 
     return list;
-  }, [barangs, selectedTab, searchQuery]);
+  }, [barangs, remoteSearch, selectedTab, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -439,7 +484,7 @@ export default function PosWorkspaceClient({
               {user?.role === "OWNER" ? (
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white text-gray-700 border border-gray-200 text-xs font-medium hover:bg-gray-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] lg:min-h-[36px] lg:h-9 px-3 rounded-lg bg-white text-gray-700 border border-gray-200 text-xs font-medium hover:bg-gray-50 transition-colors"
                 >
                   <LayoutDashboard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">Dashboard</span>
@@ -538,7 +583,7 @@ export default function PosWorkspaceClient({
 
             <div className="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 sm:max-w-md relative flex items-center">
               <Search
-                className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#5F637A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -574,9 +619,9 @@ export default function PosWorkspaceClient({
                   }
                 }}
                 placeholder="Scan barcode atau cari produk"
-                className="w-full h-9 pl-9 pr-14 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder:text-gray-500 focus:bg-white focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15 transition-colors"
+                className="w-full min-h-[44px] lg:min-h-[36px] lg:h-9 pl-9 pr-14 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder:text-[#5F637A] focus:bg-white focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15 transition-colors"
               />
-              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 {searchQuery ? (
                   <button
                     type="button"
@@ -586,7 +631,7 @@ export default function PosWorkspaceClient({
                       setCurrentPage(1);
                       searchInputRef.current?.focus();
                     }}
-                    className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-500 hover:text-gray-900 hover:bg-gray-200/70"
+                    className="w-10 h-10 lg:w-7 lg:h-7 inline-flex items-center justify-center rounded text-gray-500 hover:text-gray-900 hover:bg-gray-200/70"
                   >
                     <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -602,7 +647,7 @@ export default function PosWorkspaceClient({
               {user?.role === "OWNER" ? (
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white text-gray-700 border border-gray-200 text-xs font-medium hover:bg-gray-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] lg:min-h-[36px] lg:h-9 px-3 rounded-lg bg-white text-gray-700 border border-gray-200 text-xs font-medium hover:bg-gray-50 transition-colors"
                 >
                   <LayoutDashboard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="hidden md:inline">Dashboard</span>
@@ -627,8 +672,8 @@ export default function PosWorkspaceClient({
                 aria-pressed={selectedTab === "SEMUA"}
                 className={
                   selectedTab === "SEMUA"
-                    ? "h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 bg-[#4353C9] text-white tabular-nums transition-colors"
-                    : "h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 bg-white text-gray-600 border border-gray-200/80 hover:bg-gray-50 tabular-nums transition-colors"
+                    ? "min-h-[44px] lg:min-h-[32px] lg:h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 bg-[#4353C9] text-white tabular-nums transition-colors"
+                    : "min-h-[44px] lg:min-h-[32px] lg:h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 bg-white text-gray-600 border border-gray-200/80 hover:bg-gray-50 tabular-nums transition-colors"
                 }
               >
                 Semua{barangs.length > 0 ? ` (${barangs.length})` : ""}
@@ -643,8 +688,8 @@ export default function PosWorkspaceClient({
                 aria-pressed={selectedTab === "KONSINYASI"}
                 className={
                   selectedTab === "KONSINYASI"
-                    ? "h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 bg-[#4353C9] text-white tabular-nums transition-colors"
-                    : "h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 bg-white text-gray-600 border border-gray-200/80 hover:bg-gray-50 tabular-nums transition-colors"
+                    ? "min-h-[44px] lg:min-h-[32px] lg:h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 bg-[#4353C9] text-white tabular-nums transition-colors"
+                    : "min-h-[44px] lg:min-h-[32px] lg:h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 bg-white text-gray-600 border border-gray-200/80 hover:bg-gray-50 tabular-nums transition-colors"
                 }
               >
                 Konsinyasi
@@ -667,8 +712,8 @@ export default function PosWorkspaceClient({
                     aria-pressed={active}
                     className={
                       active
-                        ? "h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap capitalize shrink-0 bg-[#4353C9] text-white tabular-nums transition-colors"
-                        : "h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap capitalize shrink-0 bg-white text-gray-600 border border-gray-200/80 hover:bg-gray-50 tabular-nums transition-colors"
+                        ? "min-h-[44px] lg:min-h-[32px] lg:h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap capitalize shrink-0 bg-[#4353C9] text-white tabular-nums transition-colors"
+                        : "min-h-[44px] lg:min-h-[32px] lg:h-8 px-3 text-xs font-medium rounded-lg whitespace-nowrap capitalize shrink-0 bg-white text-gray-600 border border-gray-200/80 hover:bg-gray-50 tabular-nums transition-colors"
                     }
                   >
                     {kat.nama_kategori}
@@ -792,7 +837,7 @@ export default function PosWorkspaceClient({
                               disabled={maxedInCart}
                               onClick={() => addProductToCart(barang)}
                               aria-label={`Tambah ${barang.nama_barang} ke keranjang`}
-                              className="h-8 px-2.5 rounded-lg bg-[#4353C9]/10 text-[#4353C9] hover:bg-[#4353C9] hover:text-white disabled:opacity-45 text-xs font-semibold inline-flex items-center gap-1 tabular-nums transition-colors"
+                              className="min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 px-2.5 rounded-lg bg-[#4353C9]/10 text-[#4353C9] hover:bg-[#4353C9] hover:text-white disabled:opacity-45 text-xs font-semibold inline-flex items-center justify-center gap-1 tabular-nums transition-colors"
                             >
                               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                               {inCartQty > 0 ? <span>{inCartQty}</span> : null}
@@ -823,8 +868,8 @@ export default function PosWorkspaceClient({
                             aria-current={active ? "page" : undefined}
                             className={
                               active
-                                ? "min-w-8 h-8 px-2.5 rounded-lg bg-[#4353C9] text-white text-xs font-semibold tabular-nums"
-                                : "min-w-8 h-8 px-2.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-medium tabular-nums"
+                                ? "min-w-11 min-h-11 lg:min-w-8 lg:min-h-8 lg:h-8 px-2.5 rounded-lg bg-[#4353C9] text-white text-xs font-semibold tabular-nums"
+                                : "min-w-11 min-h-11 lg:min-w-8 lg:min-h-8 lg:h-8 px-2.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-medium tabular-nums"
                             }
                           >
                             {pageNum}
@@ -857,7 +902,7 @@ export default function PosWorkspaceClient({
               <button
                 type="button"
                 onClick={() => setHistoryModalOpen(true)}
-                className="h-8 px-3 rounded-lg bg-white border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] lg:min-h-[32px] lg:h-8 px-3 rounded-lg bg-white border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5 transition-colors"
               >
                 <History className="w-3.5 h-3.5 text-gray-500" aria-hidden="true" />
                 <span>Riwayat Shift</span>
@@ -869,7 +914,7 @@ export default function PosWorkspaceClient({
                   setRestockSessionKey((k) => k + 1);
                   setRestockModalOpen(true);
                 }}
-                className="h-8 px-3 rounded-lg bg-[#F0F4FF] border border-[#C7D2FE] text-xs font-medium text-[#4353C9] hover:bg-[#E0E7FF] inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] lg:min-h-[32px] lg:h-8 px-3 rounded-lg bg-[#F0F4FF] border border-[#C7D2FE] text-xs font-medium text-[#4353C9] hover:bg-[#E0E7FF] inline-flex items-center gap-1.5 transition-colors"
               >
                 <PackagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Stok Masuk</span>
@@ -878,7 +923,7 @@ export default function PosWorkspaceClient({
               <button
                 type="button"
                 onClick={() => setTutupModalOpen(true)}
-                className="h-8 px-3 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-[#B91C1C] hover:bg-red-100 inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] lg:min-h-[32px] lg:h-8 px-3 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-[#B91C1C] hover:bg-red-100 inline-flex items-center gap-1.5 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Tutup Kasir</span>
@@ -937,7 +982,7 @@ export default function PosWorkspaceClient({
                         type="button"
                         onClick={() => handleRemoveCartItem(item.id_barang)}
                         aria-label={`Hapus ${item.nama_barang} dari keranjang`}
-                        className="text-gray-400 hover:text-red-600 p-1 rounded transition-colors shrink-0"
+                        className="min-w-[44px] min-h-[44px] lg:min-w-[32px] lg:min-h-[32px] inline-flex items-center justify-center text-[#5F637A] hover:text-red-600 rounded transition-colors shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -948,16 +993,16 @@ export default function PosWorkspaceClient({
                         {formatRupiah(item.harga_jual)}
                       </span>
 
-                      <div className="inline-flex items-center h-7 border border-gray-200 rounded-md bg-white">
+                      <div className="inline-flex items-center h-11 lg:h-7 border border-gray-200 rounded-md bg-white">
                         <button
                           type="button"
                           onClick={() => handleUpdateCartQty(item.id_barang, -1)}
                           aria-label={`Kurangi jumlah ${item.nama_barang}`}
-                          className="w-7 h-full inline-flex items-center justify-center text-gray-600 hover:bg-gray-50 rounded-l-md"
+                          className="w-11 lg:w-7 h-full inline-flex items-center justify-center text-gray-600 hover:bg-gray-50 rounded-l-md"
                         >
                           <Minus className="w-3 h-3" aria-hidden="true" />
                         </button>
-                        <span className="w-7 text-center text-xs font-semibold text-gray-900 tabular-nums">
+                        <span className="w-8 lg:w-7 text-center text-xs font-semibold text-gray-900 tabular-nums">
                           {item.jumlah}
                         </span>
                         <button
@@ -965,7 +1010,7 @@ export default function PosWorkspaceClient({
                           disabled={atMaxStock}
                           onClick={() => handleUpdateCartQty(item.id_barang, 1)}
                           aria-label={`Tambah jumlah ${item.nama_barang}`}
-                          className="w-7 h-full inline-flex items-center justify-center text-[#4353C9] hover:bg-gray-50 disabled:opacity-40 rounded-r-md"
+                          className="w-11 lg:w-7 h-full inline-flex items-center justify-center text-[#4353C9] hover:bg-gray-50 disabled:opacity-40 rounded-r-md"
                         >
                           <Plus className="w-3 h-3" aria-hidden="true" />
                         </button>

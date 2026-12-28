@@ -76,7 +76,7 @@ function VoidConfirmFields({
             setPassword(e.target.value);
           }}
           placeholder="Masukkan kata sandi Owner untuk verifikasi"
-          className="w-full h-11 sm:h-10 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15"
+          className="w-full h-11 sm:h-10 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-[#5F637A] focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15"
         />
       </div>
     </form>

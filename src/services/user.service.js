@@ -1,13 +1,9 @@
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { USER_PUBLIC_SELECT } from "@/lib/auth";
+import { ServiceError } from "@/lib/service-error";
 
-export class ServiceError extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
+export { ServiceError };
 
 export async function listUsers({ search = "" } = {}) {
   const trimmed = search.trim();

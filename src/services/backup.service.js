@@ -1,18 +1,10 @@
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { buildBackupHeaderLines, escapeSqlString } from "@/lib/export-helpers";
 
-function escapeSqlString(value) {
-  const escaped = String(value)
-    .replace(/\\/g, "\\\\")
-    .replace(/\0/g, "\\0")
-    .replace(/\n/g, "\\n")
-    .replace(/\r/g, "\\r")
-    .replace(/\x1a/g, "\\Z")
-    .replace(/'/g, "\\'");
-  return `'${escaped}'`;
-}
+export { buildBackupHeaderLines, escapeSqlString };
 
-function formatSqlValue(value) {
+export function formatSqlValue(value) {
   if (value === null || value === undefined) {
     return "NULL";
   }
@@ -75,13 +67,7 @@ export async function generateSqlBackup() {
 
   const now = new Date();
   const lines = [
-    "-- Backup Database PoS Kedai Zia Mart",
-    `-- Waktu ekspor: ${now.toISOString()}`,
-    '-- Format: MySQL INSERT INTO (7 tabel)',
-    "",
-    'SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";',
-    "SET FOREIGN_KEY_CHECKS=0;",
-    "START TRANSACTION;",
+    ...buildBackupHeaderLines(now),
     "",
     ...buildInsertStatements(
       "users",

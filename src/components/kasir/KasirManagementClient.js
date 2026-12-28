@@ -3,18 +3,17 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
-  CheckCircle2,
   Lock,
   Plus,
-  RefreshCw,
   Search,
   ShieldAlert,
   UserCheck,
   UserX,
-  X,
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import FloatingToast from "@/components/ui/FloatingToast";
 import Modal from "@/components/ui/Modal";
 
 const EMPTY_FORM = {
@@ -235,63 +234,29 @@ export default function KasirManagementClient() {
 
   return (
     <div className="w-full space-y-5">
-      {feedback ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#E8F5E9] border border-[#BBF7D0] text-[#166534] text-sm font-medium"
-        >
-          <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{feedback}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setFeedback("")}
-            aria-label="Tutup pemberitahuan"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-md hover:bg-[#DCFCE7]"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-      ) : null}
+      <FloatingToast message={feedback} onDismiss={() => setFeedback("")} />
 
       {/* 3 Stat Cards (Data Real DB) */}
       <section aria-label="Ringkasan Akun Pengguna" className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#5F637A]">Kasir Aktif</p>
-            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
-              {stats.kasirAktif} Kasir
-            </p>
-          </div>
-          <Badge tone="green" className="px-3 py-1.5 text-[11px] font-bold">
-            AKTIF
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-[#5F637A]">Kasir Aktif</p>
+          <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
+            {stats.kasirAktif} Kasir
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#5F637A]">Total Akun Terdaftar</p>
-            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
-              {stats.totalAkun} Akun
-            </p>
-          </div>
-          <Badge tone="indigo" className="px-3 py-1.5 text-[11px] font-bold">
-            TOTAL
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-[#5F637A]">Total Akun Terdaftar</p>
+          <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
+            {stats.totalAkun} Akun
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#5F637A]">Shift Berjalan</p>
-            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
-              {stats.shiftBerjalan} Shift
-            </p>
-          </div>
-          <Badge tone="amber" className="px-3 py-1.5 text-[11px] font-bold">
-            SHIFT
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-[#5F637A]">Shift Berjalan</p>
+          <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
+            {stats.shiftBerjalan} Shift
+          </p>
         </div>
       </section>
 
@@ -330,44 +295,32 @@ export default function KasirManagementClient() {
         className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden"
       >
         {loading ? (
-          <div className="p-8 text-center space-y-2" role="status" aria-live="polite">
-            <RefreshCw className="w-6 h-6 text-[#4353C9] animate-spin mx-auto" aria-hidden="true" />
-            <p className="text-sm font-medium text-[#5F637A]">Memuat daftar akun pengguna...</p>
-          </div>
+          <LoadingState message="Memuat daftar akun pengguna..." />
         ) : errorMessage ? (
-          <div className="p-8 text-center space-y-3" role="alert">
-            <AlertCircle className="w-7 h-7 text-[#B91C1C] mx-auto" aria-hidden="true" />
-            <p className="text-sm font-semibold text-[#131523]">{errorMessage}</p>
-            <Button variant="secondary" onClick={() => fetchUsers(debouncedSearch)}>
-              Coba Lagi
-            </Button>
-          </div>
+          <ErrorState message={errorMessage} onRetry={() => fetchUsers(debouncedSearch)} />
         ) : users.length === 0 ? (
-          <div className="p-10 text-center space-y-3">
-            <p className="text-sm font-semibold text-[#131523]">
-              {debouncedSearch
+          <EmptyState
+            title={
+              debouncedSearch
                 ? `Tidak ada akun yang cocok dengan kata kunci "${debouncedSearch}".`
-                : "Belum ada akun kasir terdaftar."}
-            </p>
-            <p className="text-xs text-[#5F637A]">
-              {debouncedSearch
+                : "Belum ada akun kasir terdaftar."
+            }
+            description={
+              debouncedSearch
                 ? "Ubah kata kunci pencarian atau reset filter untuk melihat semua akun."
-                : "Daftarkan akun kasir baru agar petugas dapat masuk ke meja kasir."}
-            </p>
-            {debouncedSearch ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setLoading(true);
-                  setSearch("");
-                }}
-              >
-                Reset Pencarian
-              </Button>
-            ) : (
-              <Button onClick={openCreateModal}>Tambah Kasir Baru</Button>
-            )}
-          </div>
+                : "Daftarkan akun kasir baru agar petugas dapat masuk ke meja kasir."
+            }
+            actionLabel={debouncedSearch ? "Reset Pencarian" : "Tambah Kasir Baru"}
+            actionVariant={debouncedSearch ? "secondary" : "primary"}
+            onAction={() => {
+              if (debouncedSearch) {
+                setLoading(true);
+                setSearch("");
+              } else {
+                openCreateModal();
+              }
+            }}
+          />
         ) : (
           <>
             {/* Desktop Table */}

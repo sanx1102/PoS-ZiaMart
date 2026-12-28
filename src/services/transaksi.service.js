@@ -30,8 +30,8 @@ function parseNonNegativeNominal(raw, fieldLabel) {
   }
 
   const trimmed = String(raw).trim();
-  if (!/^\d+$/.test(trimmed)) {
-    throw new ServiceError(`${fieldLabel} harus berupa bilangan bulat non-negatif.`, 400);
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+    throw new ServiceError(`${fieldLabel} harus berupa nominal angka non-negatif yang valid.`, 400);
   }
 
   const decimalValue = new Prisma.Decimal(trimmed);
@@ -184,7 +184,13 @@ export async function prosesTransaksi(
   for (let attempt = 0; attempt < MAX_INVOICE_RETRY; attempt += 1) {
     try {
       const created = await prisma.$transaction(async (tx) => {
-        // 1. Validasi sesi shift aktif milik petugas (BR-06).
+        // 1. Kunci baris shift agar status AKTIF tidak berubah bersamaan saat tutupShift berjalan.
+        if (parsedShiftId) {
+          await tx.$queryRaw`SELECT id_shift FROM shift WHERE id_shift = ${parsedShiftId} FOR UPDATE`;
+        } else {
+          await tx.$queryRaw`SELECT id_shift FROM shift WHERE id_user = ${parsedUserId} AND status = 'AKTIF' ORDER BY waktu_buka DESC LIMIT 1 FOR UPDATE`;
+        }
+
         const activeShift = parsedShiftId
           ? await tx.shift.findUnique({
               where: { id_shift: parsedShiftId },
@@ -544,6 +550,11 @@ export async function voidTransaksi({ idTransaksi, ownerUser, password } = {}) {
   }
 
   return prisma.$transaction(async (tx) => {
+    const lockedShiftRows = await tx.$queryRaw`SELECT id_shift FROM transaksi WHERE id_transaksi = ${parsedId}`;
+    if (Array.isArray(lockedShiftRows) && lockedShiftRows[0]?.id_shift) {
+      await tx.$queryRaw`SELECT id_shift FROM shift WHERE id_shift = ${lockedShiftRows[0].id_shift} FOR UPDATE`;
+    }
+
     const transaksi = await tx.transaksi.findUnique({
       where: { id_transaksi: parsedId },
       include: {

@@ -41,14 +41,26 @@ async function importHmacKey() {
 }
 
 /**
- * Menandatangani payload sesi minimal ({ userId, role, exp }) memakai HMAC-SHA256.
+ * Menghasilkan sidik jari singkat dari hash password agar token sesi otomatis batal saat password diubah.
+ */
+export async function computePasswordVersion(passwordHash) {
+  if (!passwordHash || typeof passwordHash !== "string") return "";
+  const input = encoder.encode(`${getSessionSecret()}:${passwordHash}`);
+  const digest = await crypto.subtle.digest("SHA-256", input);
+  const bytes = new Uint8Array(digest).slice(0, 8);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Menandatangani payload sesi minimal ({ userId, role, pv, exp }) memakai HMAC-SHA256.
  * Menggunakan Web Crypto API agar kompatibel di proxy maupun route handler.
  */
-export async function signSessionToken({ userId, role }) {
+export async function signSessionToken({ userId, role, pv = "" }) {
   const now = Date.now();
   const payload = {
     userId,
     role,
+    pv,
     iat: now,
     exp: now + SESSION_MAX_AGE_SECONDS * 1000,
   };

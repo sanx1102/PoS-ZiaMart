@@ -150,6 +150,9 @@ export async function bukaShift({ idUser, saldoAwal, catatan }) {
   const cleanCatatan = normalizeCatatan(catatan);
 
   const createdShift = await prisma.$transaction(async (tx) => {
+    // Kunci baris user untuk mencegah double-open shift akibat request paralel.
+    await tx.$queryRaw`SELECT id_user FROM users WHERE id_user = ${parsedUserId} FOR UPDATE`;
+
     const user = await tx.user.findUnique({
       where: { id_user: parsedUserId },
       select: { id_user: true, is_active: true },
@@ -253,6 +256,12 @@ export async function tutupShift({ idShift, idUser, saldoFisik, catatan }) {
   const cleanCatatan = normalizeCatatan(catatan);
 
   return prisma.$transaction(async (tx) => {
+    if (parsedShiftId) {
+      await tx.$queryRaw`SELECT id_shift FROM shift WHERE id_shift = ${parsedShiftId} FOR UPDATE`;
+    } else {
+      await tx.$queryRaw`SELECT id_shift FROM shift WHERE id_user = ${parsedUserId} AND status = 'AKTIF' ORDER BY waktu_buka DESC LIMIT 1 FOR UPDATE`;
+    }
+
     const activeShift = parsedShiftId
       ? await tx.shift.findUnique({
           where: { id_shift: parsedShiftId },

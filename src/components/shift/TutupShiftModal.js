@@ -23,7 +23,7 @@ import {
 
 const LABEL_CLASS = "block text-xs font-medium text-gray-700 mb-1.5";
 const INPUT_BASE_CLASS =
-  "w-full h-10 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 font-normal placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
+  "w-full h-11 sm:h-10 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 font-normal placeholder:text-[#5F637A] focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
 
 function formatJamWib(dateValue) {
   if (!dateValue) return "-";

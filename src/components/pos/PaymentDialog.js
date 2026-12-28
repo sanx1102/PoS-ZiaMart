@@ -46,6 +46,17 @@ function buildQuickCashOptions(totalHarga) {
   return unique;
 }
 
+function createIdempotencyKey() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(12);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(bytes);
+  }
+  return `tx-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
 function PaymentDialogBody({
   items,
   totalHarga,
@@ -62,6 +73,11 @@ function PaymentDialogBody({
   const [metode, setMetode] = useState("Tunai");
   const [uangDiterima, setUangDiterima] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const idempotencyKeyRef = useRef(null);
+
+  useEffect(() => {
+    idempotencyKeyRef.current = null;
+  }, [items, totalHarga, idShift, metode, uangDiterima]);
 
   const parsedUang = /^\d+$/.test(uangDiterima.trim())
     ? Number.parseInt(uangDiterima.trim(), 10)
@@ -116,11 +132,18 @@ function PaymentDialogBody({
       totalBayarValue = parsedUang;
     }
 
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = createIdempotencyKey();
+    }
+
     onSubmittingChange(true);
     try {
       const response = await fetch("/api/transaksi", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
         body: JSON.stringify({
           id_shift: idShift,
           metode_pembayaran: metode,
@@ -134,11 +157,13 @@ function PaymentDialogBody({
 
       const data = await response.json();
       if (!response.ok) {
+        idempotencyKeyRef.current = null;
         setErrorMessage(data?.message || "Gagal memproses transaksi pembayaran.");
         onSubmittingChange(false);
         return;
       }
 
+      idempotencyKeyRef.current = null;
       onSubmittingChange(false);
       onCompleted(data.transaksi);
     } catch {
@@ -285,7 +310,7 @@ function PaymentDialogBody({
                   setUangDiterima(sanitizeIntegerInput(e.target.value));
                 }}
                 placeholder="0"
-                className="w-full h-10 pl-9 pr-3 rounded-lg bg-white border border-gray-200 text-sm font-semibold text-gray-900 tabular-nums placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15"
+                className="w-full h-11 sm:h-10 pl-9 pr-3 rounded-lg bg-white border border-gray-200 text-sm font-semibold text-gray-900 tabular-nums placeholder:text-[#5F637A] focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15"
               />
             </div>
 

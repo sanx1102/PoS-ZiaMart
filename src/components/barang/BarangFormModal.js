@@ -23,7 +23,7 @@ const SATUAN_SUGGESTIONS = [
 
 const LABEL_CLASS = "block text-xs font-medium text-gray-700 mb-1.5";
 const INPUT_BASE_CLASS =
-  "w-full h-11 sm:h-10 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 font-normal placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
+  "w-full h-11 sm:h-10 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 font-normal placeholder:text-[#5F637A] focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
 
 function toDateInputValue(isoString) {
   if (!isoString) return "";
@@ -139,7 +139,7 @@ function BarangFormFields({
           </label>
           <div className="relative">
             <Barcode
-              className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#5F637A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -216,12 +216,17 @@ function BarangFormFields({
             {suppliers.length === 0 ? (
               <option value="">Belum ada supplier</option>
             ) : (
-              suppliers.map((sup) => (
-                <option key={sup.id_supplier} value={sup.id_supplier}>
-                  {sup.nama_supplier}
-                  {sup.jenis_supplier === "Konsinyasi" ? " (Konsinyasi)" : ""}
-                </option>
-              ))
+              suppliers.map((sup) => {
+                const alreadyLabeled = sup.nama_supplier.toLowerCase().includes("konsinyasi");
+                return (
+                  <option key={sup.id_supplier} value={sup.id_supplier}>
+                    {sup.nama_supplier}
+                    {sup.jenis_supplier === "Konsinyasi" && !alreadyLabeled
+                      ? " (Konsinyasi)"
+                      : ""}
+                  </option>
+                );
+              })
             )}
           </select>
           {isKonsinyasi ? (

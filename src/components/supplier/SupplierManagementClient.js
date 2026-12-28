@@ -5,7 +5,7 @@ import { AlertCircle, Plus, Search, ShieldAlert } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
-import FeedbackBanner from "@/components/ui/FeedbackBanner";
+import FloatingToast from "@/components/ui/FloatingToast";
 import Modal from "@/components/ui/Modal";
 
 const EMPTY_FORM = {
@@ -213,47 +213,32 @@ export default function SupplierManagementClient() {
 
   return (
     <div className="w-full space-y-5">
-      <FeedbackBanner message={feedback} onDismiss={() => setFeedback("")} />
+      <FloatingToast message={feedback} onDismiss={() => setFeedback("")} />
 
       {/* 3 Banner Statistik Supplier (Data Real DB) */}
       <section
         aria-label="Ringkasan Statistik Mitra Supplier"
         className="grid grid-cols-1 sm:grid-cols-3 gap-5"
       >
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#5F637A]">Total Rekanan Supplier</p>
-            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
-              {stats.totalMitra} Mitra
-            </p>
-          </div>
-          <Badge tone="indigo" className="px-3 py-1.5 text-[11px] font-bold shrink-0">
-            MITRA
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-[#5F637A]">Total Rekanan Supplier</p>
+          <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
+            {stats.totalMitra} Mitra
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#5F637A]">Supplier Biasa (Distributor)</p>
-            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
-              {stats.totalBiasa} Rekanan
-            </p>
-          </div>
-          <Badge tone="green" className="px-3 py-1.5 text-[11px] font-bold shrink-0">
-            DIST
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-[#5F637A]">Supplier Biasa (Distributor)</p>
+          <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
+            {stats.totalBiasa} Rekanan
+          </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#5F637A]">Mitra Konsinyasi (UMKM)</p>
-            <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
-              {stats.totalKonsinyasi} Produsen
-            </p>
-          </div>
-          <Badge tone="amber" className="px-3 py-1.5 text-[11px] font-bold shrink-0">
-            UMKM
-          </Badge>
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
+          <p className="text-xs font-medium text-[#5F637A]">Mitra Konsinyasi (UMKM)</p>
+          <p className="text-xl font-bold text-[#131523] mt-1.5 tabular-nums">
+            {stats.totalKonsinyasi} Produsen
+          </p>
         </div>
       </section>
 

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import DashboardOverviewClient from "@/components/dashboard/DashboardOverviewClient";
 import { LoadingState } from "@/components/ui/DataState";
+import { requirePageAuth } from "@/lib/auth";
 import { getDashboardRingkasan } from "@/services/laporan.service";
 
 export const metadata = {
@@ -10,6 +11,7 @@ export const metadata = {
 
 async function OwnerSummaryContent() {
   await connection();
+  await requirePageAuth(["OWNER"]);
   const initialData = await getDashboardRingkasan();
   return <DashboardOverviewClient initialData={initialData} />;
 }

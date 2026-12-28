@@ -11,7 +11,7 @@ const QUICK_QTY_STEPS = [5, 10, 20, 50];
 
 const LABEL_CLASS = "block text-xs font-medium text-gray-700 mb-1.5";
 const INPUT_BASE_CLASS =
-  "w-full h-11 sm:h-10 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 font-normal placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
+  "w-full h-11 sm:h-10 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 font-normal placeholder:text-[#5F637A] focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
 
 function RestockFormFields({
   initialItem,
@@ -131,7 +131,7 @@ function RestockFormFields({
             </label>
             <div className="relative">
               <Search
-                className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#5F637A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input

@@ -162,7 +162,7 @@ export default function DashboardOverviewClient({ initialData }) {
                   variant="secondary"
                   onClick={refreshDashboard}
                   disabled={refreshing}
-                  className="min-h-0 h-9 px-3 text-xs"
+                  className="min-h-[44px] lg:min-h-[36px] lg:h-9 px-3 text-xs"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -172,7 +172,7 @@ export default function DashboardOverviewClient({ initialData }) {
                 </Button>
                 <Link
                   href="/dashboard/laporan"
-                  className="inline-flex items-center gap-1 min-h-[36px] px-2 text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
+                  className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[36px] px-2 text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
                 >
                   <span>Laporan Lengkap</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -247,7 +247,7 @@ export default function DashboardOverviewClient({ initialData }) {
               </h2>
               <Link
                 href="/dashboard/laporan"
-                className="inline-flex items-center gap-1 min-h-[36px] text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
+                className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[36px] px-1 text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
               >
                 <span>Lihat Detail</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -309,7 +309,7 @@ export default function DashboardOverviewClient({ initialData }) {
               </h2>
               <Link
                 href="/dashboard/barang"
-                className="inline-flex items-center gap-1 min-h-[36px] text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
+                className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[36px] px-1 text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
               >
                 <span>Master Barang</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -351,7 +351,7 @@ export default function DashboardOverviewClient({ initialData }) {
                     <Button
                       variant="primary"
                       onClick={() => openRestockModal(item)}
-                      className="min-h-0 h-9 px-3 text-xs shrink-0"
+                      className="min-h-[44px] lg:min-h-[36px] lg:h-9 px-3 text-xs shrink-0"
                     >
                       Restock
                     </Button>
@@ -369,7 +369,7 @@ export default function DashboardOverviewClient({ initialData }) {
               </h2>
               <Link
                 href="/dashboard/kasir"
-                className="inline-flex items-center gap-1 min-h-[36px] text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
+                className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[36px] px-1 text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
               >
                 <span>Kelola Akun</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -439,7 +439,7 @@ export default function DashboardOverviewClient({ initialData }) {
           </h2>
           <Link
             href="/dashboard/laporan"
-            className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
+            className="inline-flex items-center gap-1.5 min-h-[44px] lg:min-h-[36px] px-1 text-xs font-semibold text-[#4353C9] hover:text-[#3745B3]"
           >
             <span>Buka Laporan Penjualan</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

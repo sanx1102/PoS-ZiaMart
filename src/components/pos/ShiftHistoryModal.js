@@ -152,7 +152,7 @@ function ShiftHistoryBody({
 
       {transaksis.length === 0 ? (
         <div className="py-10 text-center space-y-2 rounded-xl border border-dashed border-gray-200">
-          <Receipt className="w-7 h-7 text-gray-400 mx-auto" aria-hidden="true" />
+          <Receipt className="w-7 h-7 text-[#5F637A] mx-auto" aria-hidden="true" />
           <p className="text-sm font-semibold text-gray-900">
             Belum ada transaksi pada shift ini
           </p>

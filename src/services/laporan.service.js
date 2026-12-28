@@ -1,6 +1,9 @@
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { escapeCsvCell, toCsvRow } from "@/lib/export-helpers";
 import { parsePositiveIntId, ServiceError } from "@/lib/service-error";
+
+export { escapeCsvCell };
 
 const ALLOWED_PAYMENT_METHODS = new Set(["Semua", "Tunai", "QRIS", "Transfer"]);
 const SHORT_DAY_NAMES = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
@@ -785,23 +788,6 @@ export async function getLaporanKonsinyasi({
     rekapSupplier,
     items,
   };
-}
-
-function escapeCsvCell(value) {
-  if (value === undefined || value === null) return "";
-  if (typeof value === "number") return String(value);
-  let str = String(value);
-  if (/^[=+\-@]/.test(str)) {
-    str = `'${str}`;
-  }
-  if (/[",\r\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
-function toCsvRow(cells) {
-  return cells.map(escapeCsvCell).join(",");
 }
 
 export async function exportLaporanCsv({

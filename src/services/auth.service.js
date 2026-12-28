@@ -34,11 +34,14 @@ export async function authenticateUser(rawUsername, rawPassword) {
   }
 
   return {
-    id_user: user.id_user,
-    nama_lengkap: user.nama_lengkap,
-    no_telp: user.no_telp,
-    username: user.username,
-    role: user.role,
-    is_active: user.is_active,
+    user: {
+      id_user: user.id_user,
+      nama_lengkap: user.nama_lengkap,
+      no_telp: user.no_telp,
+      username: user.username,
+      role: user.role,
+      is_active: user.is_active,
+    },
+    passwordHash: user.password,
   };
 }

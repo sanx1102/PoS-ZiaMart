@@ -37,7 +37,7 @@ const INITIAL_PAGINATION = {
 };
 
 const CONTROL_CLASS =
-  "h-11 sm:h-9 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
+  "h-11 sm:h-9 px-3 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-[#5F637A] focus:outline-none focus:border-[#4353C9] focus:ring-2 focus:ring-[#4353C9]/15";
 
 function formatShortDate(isoDate) {
   if (!isoDate) return null;
@@ -345,7 +345,7 @@ export default function BarangManagementClient() {
                 Cari barcode atau nama barang
               </label>
               <Search
-                className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#5F637A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -559,7 +559,7 @@ export default function BarangManagementClient() {
                             <button
                               type="button"
                               onClick={() => openRestockModal(item)}
-                              className="px-2.5 py-1.5 rounded-md text-xs font-medium text-[#4353C9] hover:bg-[#4353C9]/10 transition-colors whitespace-nowrap"
+                              className="min-h-[44px] lg:min-h-[34px] px-2.5 py-1.5 rounded-md text-xs font-medium text-[#4353C9] hover:bg-[#4353C9]/10 transition-colors whitespace-nowrap"
                             >
                               + Stok
                             </button>
@@ -568,7 +568,7 @@ export default function BarangManagementClient() {
                               onClick={() => openEditModal(item)}
                               title="Edit barang"
                               aria-label={`Edit ${item.nama_barang}`}
-                              className="inline-flex items-center justify-center w-8 h-8 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                              className="inline-flex items-center justify-center w-11 h-11 lg:w-8 lg:h-8 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
                             >
                               <Pencil className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -580,7 +580,7 @@ export default function BarangManagementClient() {
                               }}
                               title="Hapus barang"
                               aria-label={`Hapus ${item.nama_barang}`}
-                              className="inline-flex items-center justify-center w-8 h-8 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                              className="inline-flex items-center justify-center w-11 h-11 lg:w-8 lg:h-8 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
